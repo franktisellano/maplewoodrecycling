@@ -9,8 +9,10 @@ function ZonePicker({ zone, onChange, legend = 'Your zone' }) {
     return (
         <fieldset className="zone-picker">
             <legend>
-                {legend}
-                <span className="hint">Not sure? <Link to="/find-zone">Look up your address</Link>.</span>
+                <span className="zone-legend">
+                    <span>{legend}</span>
+                    <span className="hint">Not sure? <Link to="/find-zone">Look up your address</Link>.</span>
+                </span>
             </legend>
             <div className="choices">
                 {DAYS.map(day => (
