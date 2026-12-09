@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "playwright test",
-    "art": "node tools/render-art.mjs"
+    "art": "node tools/render-art.mjs",
+    "icon": "node tools/render-icon.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

@@ -36,14 +36,14 @@ function Schedule() {
     const later = upcomingIndex === -1 ? [] : schedule.slice(upcomingIndex + 1);
     const displayedWeeks = showAll ? later : later.slice(0, UPCOMING_COUNT);
 
-    const formatLongDate = (date) => date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const formatLongDate = (date) => date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     const formatBannerDate = (date) => date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     const formatShortDate = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
     // When to put the bin out, in words
     const putOutText = (pickupDate) => {
         const days = Math.round((new Date(pickupDate).setHours(0, 0, 0, 0) - today) / 86400000);
-        if (days === 0) return 'Pickup is today. If it isn’t out yet, put it out now.';
+        if (days === 0) return 'Pickup is today — put it out now.';
         if (days === 1) return 'Put it out tonight.';
         const evening = addDays(pickupDate, -1).toLocaleDateString('en-US', { weekday: 'long' });
         return `Put it out ${evening} evening.`;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     generateScheduleData,
     addDays,
@@ -161,6 +161,21 @@ function Reminders() {
         setShowPreviewModal(!showPreviewModal);
     };
 
+    // Close preview modal on Escape and lock background scroll while it is open.
+    useEffect(() => {
+        if (!showPreviewModal) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setShowPreviewModal(false);
+        };
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [showPreviewModal]);
+
 
     // Preview modal, rendered inline
     const renderModal = () => {
@@ -195,7 +210,9 @@ function Reminders() {
                                                 {week.isDelayed && <span className="delay-tag">Delayed · {week.delayReason}</span>}
                                             </td>
                                             <td className={`type-${week.type.toLowerCase()}`}>{week.type}</td>
-                                            <td className="reminder-text">{dStr} at {tStr}</td>
+                                            <td className="reminder-text">
+                                                {dStr} at <span className="reminder-time">{tStr}</span>
+                                            </td>
                                         </tr>
                                     );
                                 })}

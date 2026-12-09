@@ -72,16 +72,16 @@ function FindYourZone() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [debouncedAddress]);
 
-    // Close suggestions on click outside
+    // Close suggestions on tap or click outside
     useEffect(() => {
         function handleClickOutside(event) {
             if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
                 setShowSuggestions(false);
             }
         }
-        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
         return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("pointerdown", handleClickOutside);
         };
     }, [wrapperRef]);
 
@@ -178,7 +178,8 @@ function FindYourZone() {
                                 if (suggestions.length > 0) setShowSuggestions(true);
                             }}
                             placeholder="e.g. 123 Maplewood Ave"
-                            autoComplete="off"
+                            autoComplete="street-address"
+                            enterKeyHint="search"
                         />
                         {showSuggestions && suggestions.length > 0 && (
                             <ul className="suggestions">

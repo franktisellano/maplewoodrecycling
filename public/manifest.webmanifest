@@ -1,0 +1,21 @@
+{
+  "name": "Maplewood Recycling",
+  "short_name": "Recycling",
+  "description": "Maplewood, NJ curbside recycling schedule, guidelines, and calendar reminders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f3e8",
+  "theme_color": "#ced9dc",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
