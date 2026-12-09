@@ -62,18 +62,26 @@ function Guidelines() {
             <div className="page wide">
                 <div className="streams">
                     <section className="stream" aria-labelledby="fibers-title">
-                        <Painting name="fibers" className="stream-art" />
-                        <h2 id="fibers-title">Fiber week</h2>
-                        <p className="where type-fibers">Paper & cardboard</p>
+                        <div className="stream-head">
+                            <div>
+                                <h2 id="fibers-title">Fiber week</h2>
+                                <p className="where type-fibers">Paper & cardboard</p>
+                            </div>
+                            <Painting name="fibers" className="stream-art" />
+                        </div>
                         <ul className="yes-list">
                             {FIBERS.map(item => <li key={item}>{item}</li>)}
                         </ul>
                     </section>
 
                     <section className="stream" aria-labelledby="commingled-title">
-                        <Painting name="commingled" className="stream-art" />
-                        <h2 id="commingled-title">Commingled week</h2>
-                        <p className="where type-commingled">Glass, metal & plastic</p>
+                        <div className="stream-head">
+                            <div>
+                                <h2 id="commingled-title">Commingled week</h2>
+                                <p className="where type-commingled">Glass, metal & plastic</p>
+                            </div>
+                            <Painting name="commingled" className="stream-art" />
+                        </div>
                         <ul className="yes-list">
                             {COMMINGLED.map(item => <li key={item}>{item}</li>)}
                         </ul>

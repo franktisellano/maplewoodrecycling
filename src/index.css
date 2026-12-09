@@ -528,7 +528,7 @@ input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 1px va
   text-decoration-color: rgba(125, 134, 126, 0.4);
 }
 .next-guide:hover { color: var(--ink-soft); }
-.next-art { max-width: 158px; justify-self: center; aspect-ratio: 13 / 10; width: 100%; }
+.next-art { display: none; }
 .next-art img { width: 100%; height: 100%; }
 
 @media (min-width: 640px) {
@@ -537,7 +537,7 @@ input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 1px va
     padding: 1.55rem 1.75rem;
   }
   .next-date { font-size: clamp(1.65rem, 3.4vw, 2.05rem); }
-  .next-art { max-width: none; }
+  .next-art { display: block; aspect-ratio: 13 / 10; width: 100%; }
 }
 
 .street {
@@ -581,15 +581,29 @@ input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 1px va
 
 .streams {
   display: grid;
-  gap: 3rem 4rem;
+  gap: 2.5rem 4rem;
 }
-@media (min-width: 760px) {
-  .streams { grid-template-columns: 1fr 1fr; }
+.stream-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
-.stream-art { width: 100%; max-width: 300px; aspect-ratio: 13 / 10; margin-bottom: 0.5rem; }
+.stream-art { flex: none; width: clamp(104px, 30vw, 144px); aspect-ratio: 13 / 10; }
 .stream-art img { width: 100%; height: 100%; }
-.stream h2 { font-size: clamp(1.55rem, 4.5vw, 1.95rem); margin-bottom: 0.2rem; }
-.stream .where { font-style: italic; margin-bottom: 1rem; }
+.stream h2 { font-size: clamp(1.5rem, 4.5vw, 1.95rem); margin-bottom: 0.2rem; }
+.stream .where { font-style: italic; margin: 0; }
+
+@media (min-width: 760px) {
+  .streams { grid-template-columns: 1fr 1fr; gap: 3rem 4rem; }
+  .stream-head {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .stream-art { width: 100%; max-width: 280px; }
+}
 
 .yes-list,
 .no-list {
@@ -836,8 +850,7 @@ tr:last-child td { border-bottom: 0; }
   .zone-picker { margin-bottom: 1.25rem; }
   .choices { gap: 0.45rem; }
   .choice-body { padding: 0.65rem 0.25rem; }
-  .next-pickup { padding: 1.2rem 1.15rem 1.1rem; gap: 0.75rem 1rem; }
-  .next-art { max-width: 148px; }
+  .next-pickup { padding: 1.25rem 1.2rem; }
   .modal { padding: 1rem 0.9rem; border-radius: 18px; }
   table { font-size: 0.84rem; }
   th, td { padding: 0.5rem 0.28rem; }
