@@ -11,15 +11,15 @@ const FIBERS = [
     'Office paper',
     'Newspapers & magazines',
     'Corrugated brown pizza boxes only (no grease, food & liner removed)',
+    'Gable-top cartons (orange juice, milk cartons, etc.)',
+    'TetraPaks (aseptic broth boxes, shelf-stable milk, juice boxes)',
 ];
 
 const COMMINGLED = [
-    '#1, 2 & 5 plastic containers & bottles, with caps',
+    '#1–7 plastic bottles & containers, with caps',
     'Glass bottles (any color) & jars, with lids',
     'Aluminum cans, pie tins & catering trays',
     'Steel/tin food cans',
-    'Gable-top cartons (OJ, milk, aseptic packaging)',
-    'Juice boxes (TetraPak)',
 ];
 
 const KEEP_OUT = [
@@ -28,7 +28,7 @@ const KEEP_OUT = [
     'Waxed cardboard (produce boxes)',
     'Paper/cardboard egg cartons',
     'Cardboard tubes and packaging padding',
-    'Plastics #3, 4, 6 & 7, and plastics without numbers',
+    'Plastics without recycling numbers',
     'Plastic bags & plastic film',
     'Polystyrene foam (Styrofoam)',
     'Batteries, especially lithium',
