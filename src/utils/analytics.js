@@ -34,38 +34,53 @@ export function getSiteDomain(hostname = location.hostname) {
     return host || 'unknown';
 }
 
-function getLocationProperties(override) {
-    if (override) {
-        const validTown = override.town && TOWNS[override.town] ? override.town : 'none';
-        const validZone = validTown !== 'none' && override.zone && TOWNS[validTown].zones.includes(override.zone)
-            ? override.zone
-            : 'none';
-        const townSource = validTown !== 'none' && override.townSource === 'saved' ? 'saved' : 'default';
-        return {
-            town: validTown,
-            zone: validZone,
-            town_source: townSource,
-            has_saved_zone: Boolean(validZone !== 'none' && override.hasSavedZone),
-        };
-    }
+let lastSyncedLocation = null;
 
-    const saved = resolveSavedTownZone(getCookie('recycling_town'), getCookie('recycling_zone'));
+function normalizeLocation(override) {
+    const validTown = override.town && TOWNS[override.town] ? override.town : 'none';
+    const validZone = validTown !== 'none' && override.zone && TOWNS[validTown].zones.includes(override.zone)
+        ? override.zone
+        : 'none';
+    const townSource = validTown !== 'none' && override.townSource === 'saved' ? 'saved' : 'default';
     return {
-        town: saved.town,
-        zone: saved.zone ?? 'none',
-        town_source: saved.townSource,
-        has_saved_zone: saved.hasSavedZone,
+        town: validTown,
+        zone: validZone,
+        town_source: townSource,
+        has_saved_zone: Boolean(validZone !== 'none' && override.hasSavedZone),
     };
 }
 
-function buildSuperProperties(locationOverride) {
+function getLocationProperties() {
+    const saved = resolveSavedTownZone(getCookie('recycling_town'), getCookie('recycling_zone'));
+    if (saved.town !== 'none') {
+        return {
+            town: saved.town,
+            zone: saved.zone ?? 'none',
+            town_source: saved.townSource,
+            has_saved_zone: saved.hasSavedZone,
+        };
+    }
+
+    if (lastSyncedLocation) {
+        return lastSyncedLocation;
+    }
+
+    return {
+        town: 'none',
+        zone: 'none',
+        town_source: 'default',
+        has_saved_zone: false,
+    };
+}
+
+function buildSuperProperties(locationProps = getLocationProperties()) {
     const hostname = (location.hostname || '').toLowerCase() || 'unknown';
     return {
         product: 'recycling',
         channel: getChannel(hostname),
         site_domain: getSiteDomain(hostname),
         hostname,
-        ...getLocationProperties(locationOverride),
+        ...locationProps,
         $geoip_disable: true,
     };
 }
@@ -79,7 +94,12 @@ posthog.init(projectKey, {
 
 /** Keep PostHog super properties immediately aligned with town/zone changes before pageviews or events fire. */
 export function syncLocation(locationOverride) {
-    posthog.register(buildSuperProperties(locationOverride));
+    if (locationOverride) {
+        lastSyncedLocation = normalizeLocation(locationOverride);
+        posthog.register(buildSuperProperties(lastSyncedLocation));
+        return;
+    }
+    posthog.register(buildSuperProperties());
 }
 
 /** One of our own events, like "zone found", alongside PostHog's automatic page views. */

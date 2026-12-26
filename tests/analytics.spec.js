@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
-const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const DIST_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
 const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -462,6 +463,42 @@ for (const { origin, channel, siteDomain, hostname } of DOMAIN_CASES) {
         expect(pv.properties.$geoip_disable).toBe(true);
     });
 }
+
+test('in-session town selection persists in PostHog super properties when cookies are blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(document, 'cookie', {
+            get: () => '',
+            set: () => {},
+            configurable: true,
+        });
+    });
+    const ph = await interceptPostHog(page);
+
+    await page.goto('/');
+    await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/');
+
+    await pickTown(page, 'South Orange');
+    const townSet = await ph.waitForEvent((e) => e.event === 'town set');
+    expect(townSet.properties.town).toBe('south-orange');
+    expect(townSet.properties.zone).toBe('Thursday');
+    expect(townSet.properties.town_source).toBe('saved');
+    expect(townSet.properties.has_saved_zone).toBe(true);
+
+    // Subsequent events that rely on super properties must NOT be clobbered back to 'none'.
+    await tapOrClick(page.getByRole('button', { name: 'Dismiss banner' }));
+    const dismissed = await ph.waitForEvent((e) => e.event === 'banner dismissed');
+    expect(dismissed.properties.town).toBe('south-orange');
+    expect(dismissed.properties.zone).toBe('Thursday');
+    expect(dismissed.properties.town_source).toBe('saved');
+    expect(dismissed.properties.has_saved_zone).toBe(true);
+
+    await tapOrClick(page.getByRole('link', { name: 'Guidelines' }).first());
+    const pv = await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/guidelines');
+    expect(pv.properties.town).toBe('south-orange');
+    expect(pv.properties.zone).toBe('Thursday');
+    expect(pv.properties.town_source).toBe('saved');
+    expect(pv.properties.has_saved_zone).toBe(true);
+});
 
 test('respects Do Not Track and Global Privacy Control by sending zero events', async ({ page }) => {
     await page.addInitScript(() => {
