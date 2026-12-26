@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+    SCHEDULE_YEAR,
     generateScheduleData,
     addDays,
     formatTimeForCSV,
@@ -81,7 +82,7 @@ function Reminders() {
             const csvStartTime = formatTimeForCSV(week.reminderTimeStr);
             let [h, m] = week.reminderTimeStr.split(':').map(Number);
             let endH = (h + 1) % 24;
-            const csvEndTime = formatTimeForCSV(`${endH}:${m}`);
+            const csvEndTime = formatTimeForCSV(`${endH}:${String(m).padStart(2, '0')}`);
 
             if (week.holidayWarning) {
                 csvContent += `${week.holidayWarning.subject},${formatDateCSV(week.holidayWarning.date)},${csvStartTime},${csvEndTime},False\n`;
@@ -95,7 +96,7 @@ function Reminders() {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `maplewood_recycling_${zone}_2026.csv`);
+        link.setAttribute("download", `maplewood_recycling_${zone}_${SCHEDULE_YEAR}.csv`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();
@@ -147,7 +148,7 @@ function Reminders() {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `maplewood_recycling_${zone}_2026.ics`);
+        link.setAttribute("download", `maplewood_recycling_${zone}_${SCHEDULE_YEAR}.ics`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();
@@ -186,7 +187,7 @@ function Reminders() {
             <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && toggleModal()}>
                 <div className="modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
                     <div className="modal-header">
-                        <h2 className="modal-title" id="preview-title">Your 2026 reminders</h2>
+                        <h2 className="modal-title" id="preview-title">Your {SCHEDULE_YEAR} reminders</h2>
                         <button className="close-btn" onClick={toggleModal} aria-label="Close">&times;</button>
                     </div>
                     <div className="table-container">
@@ -227,7 +228,7 @@ function Reminders() {
     return (
         <>
             <PageHead eyebrow="Calendar reminders" title="Never forget to put out your bin">
-                <p className="lede">Download the whole 2026 schedule for your zone into Google or Apple Calendar and customize your reminder timing.</p>
+                <p className="lede">Download the whole {SCHEDULE_YEAR} schedule for your zone into Google or Apple Calendar and customize your reminder timing.</p>
             </PageHead>
 
             <div className="page">

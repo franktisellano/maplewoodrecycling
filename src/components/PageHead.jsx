@@ -8,7 +8,7 @@ function PageHead({ eyebrow, title, children, scenery = true }) {
             <Painting name="sky" className="hero-sky" />
             <div className="page-head-inner">
                 {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-                <h1>{title}</h1>
+                {title && <h1>{title}</h1>}
                 {children}
             </div>
             {scenery && <Painting name="treeline" className="treeline" />}

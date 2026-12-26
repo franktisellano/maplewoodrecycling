@@ -8,7 +8,7 @@ const ZONES = [
 
 // A fixed day early in the year, so there is always a full schedule ahead.
 test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-03-04T10:00:00'));
+    await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
 });
 
 // Taps on touch devices, clicks elsewhere.

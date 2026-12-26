@@ -1,4 +1,9 @@
-const YEAR = 2026;
+export const SCHEDULE_YEAR = 2027;
+
+const YEAR_SCHEDULES = {
+    2026: { firstWeekType: "Commingled" }, // Jan 5, 2026 = Commingled; ends Dec 28–30 Fibers
+    2027: { firstWeekType: "Commingled" }, // Jan 4, 2027 = Commingled; ends Dec 27–29 Fibers
+};
 
 const TARGET_HOLIDAYS = [
     "New Year's Day",
@@ -51,6 +56,17 @@ export function getHolidayName(date) {
     return null;
 }
 
+export function getHolidayDelayForPickup(scheduledPickupDate, pickupDayIndex) {
+    for (let offset = pickupDayIndex - 1; offset >= 0; offset--) {
+        const candidate = addDays(scheduledPickupDate, -offset);
+        const holidayName = getHolidayName(candidate);
+        if (holidayName && TARGET_HOLIDAYS.includes(holidayName)) {
+            return holidayName;
+        }
+    }
+    return null;
+}
+
 export function getUnexpectedDelay(date) {
     const dateStr = `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
     const match = UNEXPECTED_DELAYS.find(d => d.date === dateStr);
@@ -72,7 +88,10 @@ export function formatTimeForCSV(timeStr) {
 }
 
 export function formatDateCSV(date) {
-    return date.toISOString().split('T')[0];
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 /**
@@ -106,15 +125,15 @@ export function getPickupBannerInfo(zoneDayName) {
 
     // Check both the recent and upcoming pickup dates for delays
     for (const checkDate of [recentPickupDate, normalPickupDate]) {
-        const holidayName = getHolidayName(checkDate);
+        const holidayDelay = getHolidayDelayForPickup(checkDate, pickupDayIndex);
         const unexpectedDelay = getUnexpectedDelay(checkDate);
 
-        if ((holidayName && TARGET_HOLIDAYS.includes(holidayName)) || unexpectedDelay) {
-            const reason = unexpectedDelay || holidayName;
+        if (holidayDelay || unexpectedDelay) {
+            const reason = unexpectedDelay || holidayDelay;
             const rescheduledDate = addDays(checkDate, 1);
 
             // Show banner for 4 days leading up to and including the rescheduled pickup day
-            const daysUntilPickup = Math.floor((rescheduledDate - today) / (1000 * 60 * 60 * 24));
+            const daysUntilPickup = Math.round((rescheduledDate - today) / (1000 * 60 * 60 * 24));
 
             if (daysUntilPickup >= 0 && daysUntilPickup <= 3) {
                 return {
@@ -133,38 +152,39 @@ export function getPickupBannerInfo(zoneDayName) {
 // --- CORE LOGIC ---
 
 /**
- * Generates the full schedule list for a given zone day.
+ * Generates the full schedule list for a given zone day and year.
  * @param {string} zoneDayName - "Monday", "Tuesday", or "Wednesday"
+ * @param {number} [year=SCHEDULE_YEAR] - Schedule year
  * @returns {Array} Array of week objects
  */
-export function generateScheduleData(zoneDayName) {
+export function generateScheduleData(zoneDayName, year = SCHEDULE_YEAR) {
     const dayMap = { "Monday": 1, "Tuesday": 2, "Wednesday": 3 };
     const pickupDayIndex = dayMap[zoneDayName];
 
-    if (!pickupDayIndex) return [];
+    if (!pickupDayIndex || !YEAR_SCHEDULES[year]) return [];
 
     const weeks = [];
 
     // Determine Start Date (First Monday of Year)
-    let firstMonday = new Date(YEAR, 0, 1);
+    let firstMonday = new Date(year, 0, 1);
     while (firstMonday.getDay() !== 1) {
         firstMonday = addDays(firstMonday, 1);
     }
 
-    let currentWeekType = "Commingled"; // Jan 5, 2026 starts as Commingled
+    let currentWeekType = YEAR_SCHEDULES[year].firstWeekType;
     let iteratorDate = new Date(firstMonday);
 
-    while (iteratorDate.getFullYear() === YEAR) {
+    while (iteratorDate.getFullYear() === year) {
         let scheduledPickupDate = addDays(iteratorDate, pickupDayIndex - 1);
-        let holidayName = getHolidayName(scheduledPickupDate);
+        let holidayDelay = getHolidayDelayForPickup(scheduledPickupDate, pickupDayIndex);
         let unexpectedDelay = getUnexpectedDelay(scheduledPickupDate);
         let finalPickupDate = scheduledPickupDate;
         let isDelayed = false;
         let delayReason = null;
 
-        if (holidayName && TARGET_HOLIDAYS.includes(holidayName)) {
+        if (holidayDelay) {
             isDelayed = true;
-            delayReason = holidayName;
+            delayReason = holidayDelay;
             finalPickupDate = addDays(scheduledPickupDate, 1);
         } else if (unexpectedDelay) {
             isDelayed = true;
@@ -176,7 +196,7 @@ export function generateScheduleData(zoneDayName) {
             pickupDate: finalPickupDate,
             type: currentWeekType,
             isDelayed: isDelayed,
-            holidayName: holidayName,
+            holidayName: holidayDelay,
             delayReason: delayReason
         });
 
@@ -186,4 +206,16 @@ export function generateScheduleData(zoneDayName) {
     }
 
     return weeks;
+}
+
+/**
+ * Generates the combined schedule across all configured years in chronological order.
+ * @param {string} zoneDayName - "Monday", "Tuesday", or "Wednesday"
+ * @returns {Array} Array of week objects
+ */
+export function generateCombinedScheduleData(zoneDayName) {
+    return Object.keys(YEAR_SCHEDULES)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .flatMap(year => generateScheduleData(zoneDayName, year));
 }

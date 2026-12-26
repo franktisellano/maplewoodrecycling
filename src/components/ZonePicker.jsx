@@ -5,15 +5,19 @@ import { ZONE_DISPLAY_NAMES } from '../utils/recycling';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday'];
 
 // The three zones as one row of choices, with a way out for people who don't know theirs.
-function ZonePicker({ zone, onChange, legend = 'Your zone' }) {
+function ZonePicker({ zone, onChange, legend = 'Your zone', hideLegend = false }) {
     return (
         <fieldset className="zone-picker">
-            <legend>
-                <span className="zone-legend">
-                    <span>{legend}</span>
-                    <span className="hint">Not sure? <Link to="/find-zone">Look up your address</Link>.</span>
-                </span>
-            </legend>
+            {hideLegend ? (
+                <legend className="visually-hidden">{legend}</legend>
+            ) : (
+                <legend>
+                    <span className="zone-legend">
+                        <span>{legend}</span>
+                        <span className="hint">Not sure? <Link to="/find-zone">Look up your address</Link>.</span>
+                    </span>
+                </legend>
+            )}
             <div className="choices">
                 {DAYS.map(day => (
                     <label key={day} className="choice">

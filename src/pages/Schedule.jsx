@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { generateScheduleData, formatDateDisplay, getPickupBannerInfo, addDays, TYPE_DETAILS } from '../utils/recycling';
+import { SCHEDULE_YEAR, generateCombinedScheduleData, formatDateDisplay, getPickupBannerInfo, addDays, TYPE_DETAILS } from '../utils/recycling';
 import { useZone } from '../utils/useZone';
 import PageHead from '../components/PageHead';
 import Painting from '../components/Painting';
@@ -21,7 +21,7 @@ function Schedule() {
     const [zone, setZone] = useZone();
     const [showAll, setShowAll] = useState(false);
 
-    const schedule = generateScheduleData(zone);
+    const schedule = generateCombinedScheduleData(zone);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -33,6 +33,7 @@ function Schedule() {
         return d >= today;
     });
     const next = upcomingIndex === -1 ? null : schedule[upcomingIndex];
+    const nextYear = next?.pickupDate.getFullYear();
     const later = upcomingIndex === -1 ? [] : schedule.slice(upcomingIndex + 1);
     const displayedWeeks = showAll ? later : later.slice(0, UPCOMING_COUNT);
 
@@ -72,8 +73,14 @@ function Schedule() {
 
     return (
         <>
-            <PageHead eyebrow="Maplewood, NJ · 2026" title="Recycling schedule" scenery={false}>
-                <ZonePicker zone={zone} onChange={setZone} />
+            <PageHead scenery={false}>
+                <div className="schedule-head-row">
+                    <h1>Your schedule</h1>
+                    <Link className="schedule-zone-link" to="/find-zone">
+                        Find your zone <span aria-hidden="true">→</span>
+                    </Link>
+                </div>
+                <ZonePicker zone={zone} onChange={setZone} hideLegend />
 
                 {renderPickupBanner()}
 
@@ -95,7 +102,7 @@ function Schedule() {
                     </section>
                 ) : (
                     <section className="next-pickup">
-                        <p>That's every pickup on the 2026 schedule. The 2027 schedule will be here once the township publishes it.</p>
+                        <p>That's every pickup on the {SCHEDULE_YEAR} schedule. The {SCHEDULE_YEAR + 1} schedule will be here once the township publishes it.</p>
                     </section>
                 )}
             </PageHead>
@@ -118,7 +125,7 @@ function Schedule() {
                     </ol>
                     {later.length > UPCOMING_COUNT && (
                         <button className="link-button" onClick={() => setShowAll(!showAll)}>
-                            {showAll ? 'Show less' : 'Show the rest of the year'}
+                            {showAll ? 'Show less' : (nextYear && nextYear < SCHEDULE_YEAR ? `Show all of ${SCHEDULE_YEAR}` : 'Show the rest of the year')}
                         </button>
                     )}
                 </section>

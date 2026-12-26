@@ -1,5 +1,6 @@
 import React from 'react';
 import Painting from './Painting';
+import { SCHEDULE_YEAR } from '../utils/recycling';
 
 function Footer() {
     return (
@@ -7,8 +8,8 @@ function Footer() {
             <Painting name="grass" className="footer-grass" />
             <div className="footer-inner">
                 <p>
-                    Based on the official 2026 Maplewood{' '}
-                    <a href="https://www.maplewoodnj.gov/Home/Components/News/News/1250/15" target="_blank" rel="noopener">
+                    Based on the official {SCHEDULE_YEAR} Maplewood{' '}
+                    <a href="https://www.maplewoodnj.gov/government/department-of-public-works/recycling-and-waste-disposal" target="_blank" rel="noopener">
                         DPW schedule
                     </a>.
                 </p>

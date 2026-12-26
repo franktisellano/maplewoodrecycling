@@ -5,8 +5,10 @@ import { test, expect } from '@playwright/test';
 for (const path of ['/', '/guidelines', '/reminders', '/find-zone']) {
     test(`the sky reaches the top of ${path}`, async ({ page }) => {
         await page.goto(path);
+        const bannerBottom = await page.locator('.site-banner').evaluateAll(els =>
+            els.length ? els[0].getBoundingClientRect().bottom : 0);
         const top = await page.locator('.hero-sky').evaluate(el => el.getBoundingClientRect().top);
-        expect(top).toBeLessThanOrEqual(0);
+        expect(top).toBeLessThanOrEqual(bannerBottom);
     });
 }
 
@@ -35,7 +37,7 @@ test('back returns to where you were', async ({ page }) => {
 // Switching to Zone 5 & 6 (Wednesday) must not shift the layout or widen its zone button,
 // even in longer months like September or December.
 test('switching to Wednesday does not shift the schedule layout', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-09-10T10:00:00'));
+    await page.clock.setFixedTime(new Date('2027-09-10T10:00:00'));
     await page.goto('/');
 
     const widths = await page.locator('.zone-picker .choice').evaluateAll(els =>
@@ -85,4 +87,13 @@ test('touch icon and web manifest are wired and load', async ({ page }) => {
         const r = await page.request.get(icon.src);
         expect(r.ok()).toBe(true);
     }
+});
+
+test('open graph image meta tag and asset are wired and load', async ({ page }) => {
+    await page.goto('/');
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(ogImage).toBe('https://maplewoodrecycling.com/og-image.png');
+    const ogRes = await page.request.get('/og-image.png');
+    expect(ogRes.ok()).toBe(true);
+    expect(ogRes.headers()['content-type']).toContain('image/png');
 });

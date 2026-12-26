@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "playwright test",
     "art": "node tools/render-art.mjs",
-    "icon": "node tools/render-icon.mjs"
+    "icon": "node tools/render-icon.mjs",
+    "og": "node tools/render-og.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

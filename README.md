@@ -1,10 +1,10 @@
 # Maplewood Recycling Helper ♻️
 
-A modern, mobile-friendly web application to help Maplewood, NJ residents track their 2026 recycling schedule.
+A modern, mobile-friendly web application to help Maplewood, NJ residents track their 2027 recycling schedule.
 
 ## Features
 
-- **📅 Interactive Schedule**: View the complete 2026 pickup schedule tailored to your zone.
+- **📅 Interactive Schedule**: View the complete 2027 pickup schedule tailored to your zone.
     - **Smart Highlighting**: Automatically highlights the next upcoming pickup.
     - **Clean History**: Hides past pickups to keep the view focused.
 - **✅ Recycling Guidelines**: Visual guide for "Fiber" vs "Commingled" weeks, ensuring you know exactly what goes in the bin.
