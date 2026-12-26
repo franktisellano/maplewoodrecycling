@@ -94,8 +94,8 @@ const html = `<!doctype html>
     z-index: 2;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    text-align: right;
+    align-items: flex-start;
+    text-align: left;
     padding: 54px 76px 0;
   }
   h1 {
