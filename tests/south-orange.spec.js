@@ -24,8 +24,8 @@ test('switching to South Orange shows West/East zones and updates footer', async
     await expect(page.locator('.zone-picker .choice')).toHaveCount(2);
     await expect(page.locator('.zone-picker')).toContainText('West Side');
     await expect(page.locator('.zone-picker')).toContainText('East Side');
-    await expect(page.locator('.site-footer')).toContainText('South Orange');
-    await expect(page.locator('.site-footer a').first()).toHaveAttribute('href', /southorange\.org/);
+    await expect(page.locator('.site-footer')).toContainText('South Orange DPW schedule');
+    await expect(page.locator('.site-footer a').first()).toHaveAttribute('href', 'https://www.southorange.org/489/Curbside-Recycling');
 
     // West Side: Thu Dec 31 (Fibers) -> Thu Jan 7 (Commingled)
     await expect(page.locator('.next-date')).toContainText('Thursday, Dec 31');

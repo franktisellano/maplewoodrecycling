@@ -119,8 +119,8 @@ export const TOWNS = {
             ],
             footnote: '*Drop boxes for plastic bags/film and lithium batteries are located in select Village buildings. See southorange.org for details.',
         },
-        dpwLabel: 'Recycling Guide',
-        dpwUrl: 'https://www.southorange.org/DocumentCenter/View/17914/Recycling_Guide_2027',
+        dpwLabel: 'DPW schedule',
+        dpwUrl: 'https://www.southorange.org/489/Curbside-Recycling',
     },
 };
 
