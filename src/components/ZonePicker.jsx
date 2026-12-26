@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ZONE_DISPLAY_NAMES } from '../utils/recycling';
+import { TOWNS } from '../utils/towns';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday'];
+// The town's zones as one row of choices, with a way out for people who don't know theirs.
+function ZonePicker({ town = 'maplewood', zone, onChange, legend = 'Your zone', hideLegend = false }) {
+    const config = TOWNS[town] || TOWNS.maplewood;
+    const isTwo = config.zones.length === 2;
 
-// The three zones as one row of choices, with a way out for people who don't know theirs.
-function ZonePicker({ zone, onChange, legend = 'Your zone', hideLegend = false }) {
     return (
         <fieldset className="zone-picker">
             {hideLegend ? (
@@ -18,8 +19,8 @@ function ZonePicker({ zone, onChange, legend = 'Your zone', hideLegend = false }
                     </span>
                 </legend>
             )}
-            <div className="choices">
-                {DAYS.map(day => (
+            <div className={`choices${isTwo ? ' two' : ''}`}>
+                {config.zones.map(day => (
                     <label key={day} className="choice">
                         <input
                             type="radio"
@@ -29,8 +30,8 @@ function ZonePicker({ zone, onChange, legend = 'Your zone', hideLegend = false }
                             onChange={() => onChange(day)}
                         />
                         <span className="choice-body">
-                            <span className="choice-title">{ZONE_DISPLAY_NAMES[day]}</span>
-                            <span className="choice-sub">{day}s</span>
+                            <span className="choice-title">{config.zoneMeta[day].name}</span>
+                            <span className="choice-sub">{config.zoneMeta[day].sub}</span>
                         </span>
                     </label>
                 ))}

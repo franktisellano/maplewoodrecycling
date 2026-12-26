@@ -93,7 +93,9 @@ test('open graph image meta tag and asset are wired and load', async ({ page }) 
     await page.goto('/');
     const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
     expect(ogImage).toBe('https://maplewoodrecycling.com/og-image.png');
-    const ogRes = await page.request.get('/og-image.png');
-    expect(ogRes.ok()).toBe(true);
-    expect(ogRes.headers()['content-type']).toContain('image/png');
+    for (const asset of ['/og-image.png', '/og-image-soma.png']) {
+        const ogRes = await page.request.get(asset);
+        expect(ogRes.ok(), asset).toBe(true);
+        expect(ogRes.headers()['content-type']).toContain('image/png');
+    }
 });

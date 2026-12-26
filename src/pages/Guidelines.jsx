@@ -2,54 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import PageHead from '../components/PageHead';
 import Painting from '../components/Painting';
-
-const FIBERS = [
-    'Corrugated cardboard (flattened, no packing materials)',
-    'Boxboard (flattened cereal boxes, etc.)',
-    'Paper bags',
-    'Junk mail (including window envelopes)',
-    'Office paper',
-    'Newspapers & magazines',
-    'Corrugated brown pizza boxes only (no grease, food & liner removed)',
-    'Gable-top cartons (orange juice, milk cartons, etc.)',
-    'TetraPaks (aseptic broth boxes, shelf-stable milk, juice boxes)',
-];
-
-const COMMINGLED = [
-    '#1–7 plastic bottles & containers, with caps',
-    'Glass bottles (any color) & jars, with lids',
-    'Aluminum cans, pie tins & catering trays',
-    'Steel/tin food cans',
-];
-
-const KEEP_OUT = [
-    'Anything with food or grease on it',
-    'Pizza boxes (other than clean corrugated brown)',
-    'Waxed cardboard (produce boxes)',
-    'Paper/cardboard egg cartons',
-    'Cardboard tubes and packaging padding',
-    'Plastics without recycling numbers',
-    'Plastic bags & plastic film',
-    'Polystyrene foam (Styrofoam)',
-    'Batteries, especially lithium',
-    'Aerosol cans (under pressure)',
-    'Aluminum foil',
-    'Electronics',
-    'Hoses, ropes & wires',
-    'Wood',
-    'Stickers',
-    'Corks',
-    'Clothing',
-    'Motor oil containers',
-    'Light bulbs',
-    'Mirrors & window glass',
-    'Ceramic plates, cups & mugs',
-    'Food waste',
-    'Medical waste',
-    'Hazardous waste',
-];
+import TownPicker from '../components/TownPicker';
+import { useTownZone } from '../utils/useZone';
+import { TOWNS } from '../utils/towns';
 
 function Guidelines() {
+    const { town, setTown } = useTownZone();
+    const { guidelines } = TOWNS[town] || TOWNS.maplewood;
+
     return (
         <>
             <PageHead eyebrow="What goes in the bin" title="Recycling guidelines">
@@ -57,6 +17,7 @@ function Guidelines() {
                     Pickups alternate: paper and cardboard one week, glass, metal and plastic the next.
                     The <Link to="/">schedule</Link> shows which week is which.
                 </p>
+                <TownPicker town={town} onChange={setTown} className="town-picker-spaced" />
             </PageHead>
 
             <div className="page wide">
@@ -70,7 +31,7 @@ function Guidelines() {
                             <Painting name="fibers" className="stream-art" />
                         </div>
                         <ul className="yes-list">
-                            {FIBERS.map(item => <li key={item}>{item}</li>)}
+                            {guidelines.fibers.map(item => <li key={item}>{item}</li>)}
                         </ul>
                     </section>
 
@@ -83,7 +44,7 @@ function Guidelines() {
                             <Painting name="commingled" className="stream-art" />
                         </div>
                         <ul className="yes-list">
-                            {COMMINGLED.map(item => <li key={item}>{item}</li>)}
+                            {guidelines.commingled.map(item => <li key={item}>{item}</li>)}
                         </ul>
                     </section>
                 </div>
@@ -102,8 +63,11 @@ function Guidelines() {
                         </div>
                     </div>
                     <ul className="no-list">
-                        {KEEP_OUT.map(item => <li key={item}>{item}</li>)}
+                        {guidelines.keepOut.map(item => <li key={item}>{item}</li>)}
                     </ul>
+                    {guidelines.footnote && (
+                        <p className="aside">{guidelines.footnote}</p>
+                    )}
                 </section>
             </div>
         </>

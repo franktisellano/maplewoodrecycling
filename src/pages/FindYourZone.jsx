@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ZoneMap from '../components/ZoneMap';
-import { determineZone } from '../utils/zoneCoordinates';
-import { setCookie } from '../utils/cookies';
+import { determineLocation } from '../utils/zoneCoordinates';
+import { useTownZone } from '../utils/useZone';
 import { capture } from '../utils/analytics';
-import { ZONE_DISPLAY_NAMES } from '../utils/recycling';
+import { TOWNS } from '../utils/towns';
 import PageHead from '../components/PageHead';
 
 // Simple debounce hook
@@ -21,19 +21,21 @@ function useDebounce(value, delay) {
     return debouncedValue;
 }
 
+const SOMA_VIEWBOX = '-74.33,40.78,-74.20,40.68';
+
 function FindYourZone() {
+    const { setTownAndZone } = useTownZone();
     const [address, setAddress] = useState('');
     const [suggestions, setSuggestions] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [searching, setSearching] = useState(false);
-    const [resultZone, setResultZone] = useState(null);
+    const [result, setResult] = useState(null); // { town, zone }
     const [markerPosition, setMarkerPosition] = useState(null);
     const [error, setError] = useState(null);
 
     const debouncedAddress = useDebounce(address, 300);
     const wrapperRef = useRef(null);
 
-    // Auto-search suggestions
     useEffect(() => {
         const fetchSuggestions = async () => {
             if (!debouncedAddress || debouncedAddress.length < 3) {
@@ -41,18 +43,11 @@ function FindYourZone() {
                 return;
             }
 
-            // If we just selected a value (searching is strictly for the result view), 
-            // we probably don't want to re-open suggestions immediately unless typed.
-            // But relying on showSuggestions toggles handles this info.
-
             try {
-                // Bias search to Maplewood, NJ area with a viewbox
-                // Box approx: West -74.33, North 40.78, East -74.20, South 40.68
-                const viewbox = "-74.33,40.78,-74.20,40.68";
-
-                // We keep the query focused on "Maplewood NJ" context but allow the viewbox to guide it too.
-                const query = `${debouncedAddress} Maplewood NJ`;
-                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5&countrycodes=us&viewbox=${viewbox}&bounded=1`);
+                const query = `${debouncedAddress}, NJ`;
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5&countrycodes=us&viewbox=${SOMA_VIEWBOX}&bounded=1`
+                );
                 const data = await response.json();
 
                 if (data) {
@@ -64,7 +59,6 @@ function FindYourZone() {
             }
         };
 
-        // Only fetch if we are focusing or typing (managed by not searching)
         if (!searching) {
             fetchSuggestions();
         }
@@ -72,7 +66,6 @@ function FindYourZone() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [debouncedAddress]);
 
-    // Close suggestions on tap or click outside
     useEffect(() => {
         function handleClickOutside(event) {
             if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
@@ -91,13 +84,14 @@ function FindYourZone() {
             const parts = [];
             if (addr.house_number) parts.push(addr.house_number);
             if (addr.road) parts.push(addr.road);
-            return parts.join(' ');
+            const town = addr.town || addr.village || addr.city;
+            const street = parts.join(' ');
+            return town ? `${street}, ${town}` : street;
         }
         return item.display_name.split(',')[0];
     };
 
     const selectSuggestion = (item) => {
-        // Use the formatted address for the input
         setAddress(formatAddress(item));
         setShowSuggestions(false);
         setSuggestions([]);
@@ -111,17 +105,17 @@ function FindYourZone() {
     const processSearchResult = (lat, lon) => {
         setSearching(true);
         setError(null);
-        setResultZone(null);
+        setResult(null);
         setMarkerPosition([lat, lon]);
 
-        const foundZone = determineZone(lat, lon);
-        if (foundZone) {
-            setResultZone(foundZone);
-            setCookie('recycling_zone', foundZone, 365);
-            capture('zone found', { how: 'address' });
+        const found = determineLocation(lat, lon);
+        if (found) {
+            setResult(found);
+            setTownAndZone(found.town, found.zone);
+            capture('zone found', { how: 'address', town: found.town, zone: found.zone });
         } else {
             capture('zone not found', { reason: 'outside zones' });
-            setError("Address found, but it looks like it's outside our known recycling zones. Please select your zone manually or check the map.");
+            setError("Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Please select your zone manually or check the map.");
         }
         setSearching(false);
     };
@@ -133,12 +127,14 @@ function FindYourZone() {
         setSearching(true);
         setShowSuggestions(false);
         setError(null);
-        setResultZone(null);
+        setResult(null);
         setMarkerPosition(null);
 
         try {
-            const query = `${address}, Maplewood, NJ`;
-            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+            const query = `${address}, NJ`;
+            const response = await fetch(
+                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=us&viewbox=${SOMA_VIEWBOX}&bounded=1`
+            );
             const data = await response.json();
 
             if (data && data.length > 0) {
@@ -146,7 +142,7 @@ function FindYourZone() {
                 const lon = parseFloat(data[0].lon);
                 processSearchResult(lat, lon);
             } else {
-                setError("Address not found. Please try again.");
+                setError("Address not found in Maplewood or South Orange. Please try again.");
                 capture('zone not found', { reason: 'no address' });
                 setSearching(false);
             }
@@ -156,10 +152,13 @@ function FindYourZone() {
         }
     };
 
+    const resultTown = result ? TOWNS[result.town] : null;
+    const resultZoneName = resultTown ? resultTown.zoneMeta[result.zone].name : null;
+
     return (
         <>
             <PageHead eyebrow="Zone lookup" title="Find your zone">
-                <p className="lede">Enter your street address to see which recycling zone you're in, or tap your area on the map.</p>
+                <p className="lede">Enter your Maplewood or South Orange address to see your recycling day, or tap your area on the map.</p>
             </PageHead>
 
             <div className="page">
@@ -177,7 +176,7 @@ function FindYourZone() {
                             onFocus={() => {
                                 if (suggestions.length > 0) setShowSuggestions(true);
                             }}
-                            placeholder="e.g. 123 Maplewood Ave"
+                            placeholder="Enter street address"
                             autoComplete="street-address"
                             enterKeyHint="search"
                         />
@@ -198,9 +197,11 @@ function FindYourZone() {
                     </button>
                 </form>
 
-                {resultZone && (
+                {result && resultTown && (
                     <div className="notice success" role="status">
-                        <p className="notice-title">You're in {ZONE_DISPLAY_NAMES[resultZone]}, with pickup on {resultZone}s.</p>
+                        <p className="notice-title">
+                            You're in {resultTown.name} ({resultZoneName}), with pickup on {result.zone}s.
+                        </p>
                         <p>We've saved this as your zone.</p>
                         <Link className="more" to="/"><span className="label">See your schedule</span> <span className="arrow">→</span></Link>
                     </div>
@@ -213,17 +214,17 @@ function FindYourZone() {
                 )}
 
                 <ZoneMap
-                    currentZone={resultZone}
-                    onZoneSelect={(zone) => {
-                        setResultZone(zone);
-                        setCookie('recycling_zone', zone, 365);
-                        capture('zone found', { how: 'map' });
+                    currentZone={result?.zone ?? null}
+                    onZoneSelect={(zone, town) => {
+                        setResult({ town, zone });
+                        setTownAndZone(town, zone);
+                        capture('zone found', { how: 'map', town, zone });
                     }}
                     markerPosition={markerPosition}
                 />
 
                 <p className="aside">
-                    Map boundaries are approximate. If you're near a border, double-check with the official township map.
+                    Map boundaries are approximate. If you're near a border, double-check with the official Maplewood or South Orange map.
                 </p>
             </div>
         </>

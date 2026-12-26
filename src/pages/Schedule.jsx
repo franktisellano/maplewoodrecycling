@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SCHEDULE_YEAR, generateCombinedScheduleData, formatDateDisplay, getPickupBannerInfo, addDays, TYPE_DETAILS } from '../utils/recycling';
-import { useZone } from '../utils/useZone';
 import PageHead from '../components/PageHead';
 import Painting from '../components/Painting';
+import TownPicker from '../components/TownPicker';
 import ZonePicker from '../components/ZonePicker';
+import { useTownZone } from '../utils/useZone';
 
 const UPCOMING_COUNT = 4;
 
@@ -18,7 +19,7 @@ function TypeLabel({ type }) {
 }
 
 function Schedule() {
-    const [zone, setZone] = useZone();
+    const { town, zone, setTown, setZone } = useTownZone();
     const [showAll, setShowAll] = useState(false);
 
     const schedule = generateCombinedScheduleData(zone);
@@ -80,7 +81,8 @@ function Schedule() {
                         Find your zone <span aria-hidden="true">→</span>
                     </Link>
                 </div>
-                <ZonePicker zone={zone} onChange={setZone} hideLegend />
+                <TownPicker town={town} onChange={setTown} />
+                <ZonePicker town={town} zone={zone} onChange={setZone} hideLegend />
 
                 {renderPickupBanner()}
 

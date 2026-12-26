@@ -1,4 +1,6 @@
-// Renders the 1200x630 Open Graph social share image (public/og-image.png)
+// Renders the 1200x630 Open Graph social share images:
+//   - public/og-image.png       (maplewoodrecycling.com)
+//   - public/og-image-soma.png  (somarecycling.com)
 // using the site's pre-rendered watercolor artwork and Fraunces / Lora typography.
 //
 // Run: npm run og
@@ -12,7 +14,7 @@ import { chromium } from '@playwright/test';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const RENDERED = path.join(ROOT, 'src', 'art', 'rendered');
-const OUT = path.join(ROOT, 'public', 'og-image.png');
+const PUBLIC = path.join(ROOT, 'public');
 const W = 1200;
 const H = 630;
 
@@ -24,7 +26,21 @@ function toDataUri(filename) {
 const skyUri = toDataUri('sky.webp');
 const streetUri = toDataUri('street.webp');
 
-const html = `<!doctype html>
+const VARIANTS = [
+    {
+        file: 'og-image.png',
+        title: 'Maplewood<br />Recycling',
+        subtitle: '2027 schedule &amp; calendar reminders',
+    },
+    {
+        file: 'og-image-soma.png',
+        title: 'SOMA<br />Recycling',
+        subtitle: 'Maplewood &amp; South Orange &middot; 2027 schedule',
+    },
+];
+
+function buildHtml({ title, subtitle }) {
+    return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -132,32 +148,36 @@ const html = `<!doctype html>
       <img class="street" src="${streetUri}" alt="" />
     </div>
     <div class="content">
-      <h1>Maplewood<br />Recycling</h1>
-      <p class="subtitle">2027 schedule &amp; calendar reminders</p>
+      <h1>${title}</h1>
+      <p class="subtitle">${subtitle}</p>
     </div>
     <div class="frame"></div>
   </div>
 </body>
 </html>`;
+}
 
 const cachedShell = '/Users/franktisellano/Library/Caches/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-mac-arm64/chrome-headless-shell';
 const launchOpts = fs.existsSync(cachedShell) ? { executablePath: cachedShell } : {};
 const browser = await chromium.launch(launchOpts);
 
 try {
-    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-    await page.setContent(html, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    const loadedFonts = await page.evaluate(() =>
-        [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)
-    );
-    console.log('Loaded fonts:', [...new Set(loadedFonts)].join(', ') || 'NONE');
-    const rawPng = await page.screenshot({ type: 'png' });
-    const info = await sharp(rawPng)
-        .flatten({ background: '#f8f3e8' })
-        .png({ compressionLevel: 9, palette: false })
-        .toFile(OUT);
-    console.log(`og-image.png  ${info.width}×${info.height}  ${(info.size / 1024).toFixed(1)} KB`);
+    for (const variant of VARIANTS) {
+        const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+        await page.setContent(buildHtml(variant), { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.fonts.ready);
+        const loadedFonts = await page.evaluate(() =>
+            [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)
+        );
+        console.log(`${variant.file} fonts:`, [...new Set(loadedFonts)].join(', ') || 'NONE');
+        const rawPng = await page.screenshot({ type: 'png' });
+        const info = await sharp(rawPng)
+            .flatten({ background: '#f8f3e8' })
+            .png({ compressionLevel: 9, palette: false })
+            .toFile(path.join(PUBLIC, variant.file));
+        console.log(`${variant.file}  ${info.width}×${info.height}  ${(info.size / 1024).toFixed(1)} KB`);
+        await page.close();
+    }
 } finally {
     await browser.close();
 }

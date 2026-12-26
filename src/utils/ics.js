@@ -6,16 +6,17 @@ export function formatICSDate(date) {
 /**
  * Generates an ICS file content string from a list of events.
  * @param {Array} events - Array of event objects { start, end, summary, description, location }
+ * @param {Object} [options] - Optional calendar name and UID domain
  * @returns {string} ICS file content
  */
-export function generateICS(events) {
+export function generateICS(events, { calName = 'Maplewood Recycling', domain = 'maplewoodrecycling.com' } = {}) {
     const header = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Maplewood Recycling//NONSGML v1.0//EN',
+        `PRODID:-//${calName}//NONSGML v1.0//EN`,
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
-        'X-WR-CALNAME:Maplewood Recycling',
+        `X-WR-CALNAME:${calName}`,
         'X-WR-TIMEZONE:America/New_York', // Simplified, usually handled by client
     ].join('\r\n');
 
@@ -24,7 +25,7 @@ export function generateICS(events) {
     const eventStrings = events.map(event => {
         return [
             'BEGIN:VEVENT',
-            `UID:${Date.now()}_${Math.random().toString(36).substr(2, 9)}@maplewoodrecycling.com`,
+            `UID:${Date.now()}_${Math.random().toString(36).substr(2, 9)}@${domain}`,
             `DTSTAMP:${formatICSDate(new Date())}`,
             `DTSTART:${formatICSDate(event.start)}`,
             `DTEND:${formatICSDate(event.end)}`,

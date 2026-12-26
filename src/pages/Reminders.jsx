@@ -8,27 +8,23 @@ import {
     formatDateDisplay
 } from '../utils/recycling';
 import { generateICS } from '../utils/ics';
-import { useZone } from '../utils/useZone';
+import { useTownZone } from '../utils/useZone';
+import { TOWNS, getSiteBrand } from '../utils/towns';
 import { capture } from '../utils/analytics';
 import PageHead from '../components/PageHead';
+import TownPicker from '../components/TownPicker';
 import ZonePicker from '../components/ZonePicker';
 
 function Reminders() {
-    const [zone, setZone] = useZone();
+    const { town, zone, setTown, setZone } = useTownZone();
+    const townConfig = TOWNS[town] || TOWNS.maplewood;
+    const zoneMeta = townConfig.zoneMeta[zone] || townConfig.zoneMeta[townConfig.defaultZone];
     const [reminderTiming, setReminderTiming] = useState('night');
     const [time, setTime] = useState('20:00');
     const [showNextSteps, setShowNextSteps] = useState(false); // 'google', 'apple', or false
     const [showPreviewModal, setShowPreviewModal] = useState(false);
 
-    // Helper to get labels based on zone
-    const getZoneLabels = () => {
-        const labels = {
-            "Monday": { night: "Sunday Night", morning: "Monday Morning" },
-            "Tuesday": { night: "Monday Night", morning: "Tuesday Morning" },
-            "Wednesday": { night: "Tuesday Night", morning: "Wednesday Morning" }
-        };
-        return labels[zone] || labels["Monday"];
-    };
+    const getZoneLabels = () => ({ night: zoneMeta.night, morning: zoneMeta.morning });
 
     const handleTimingChange = (newTiming) => {
         setReminderTiming(newTiming);
@@ -96,14 +92,15 @@ function Reminders() {
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
         link.setAttribute("href", url);
-        link.setAttribute("download", `maplewood_recycling_${zone}_${SCHEDULE_YEAR}.csv`);
+        const fileTown = town === 'south-orange' ? 'south_orange' : 'maplewood';
+        link.setAttribute("download", `${fileTown}_recycling_${zoneMeta.fileSlug}_${SCHEDULE_YEAR}.csv`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
 
         setShowNextSteps('google');
-        capture('calendar added', { kind: 'google', reminder: reminderTiming });
+        capture('calendar added', { kind: 'google', reminder: reminderTiming, town, zone });
     };
 
     const downloadAppleICS = () => {
@@ -143,19 +140,23 @@ function Reminders() {
             });
         });
 
-        const icsContent = generateICS(events);
+        const icsContent = generateICS(events, {
+            calName: `${townConfig.name} Recycling`,
+            domain: getSiteBrand().domain,
+        });
         const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8;' });
         const link = document.createElement("a");
         const url = URL.createObjectURL(blob);
+        const fileTown = town === 'south-orange' ? 'south_orange' : 'maplewood';
         link.setAttribute("href", url);
-        link.setAttribute("download", `maplewood_recycling_${zone}_${SCHEDULE_YEAR}.ics`);
+        link.setAttribute("download", `${fileTown}_recycling_${zoneMeta.fileSlug}_${SCHEDULE_YEAR}.ics`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
 
         setShowNextSteps('apple');
-        capture('calendar added', { kind: 'apple', reminder: reminderTiming });
+        capture('calendar added', { kind: 'apple', reminder: reminderTiming, town, zone });
     };
 
     const toggleModal = () => {
@@ -234,7 +235,8 @@ function Reminders() {
             <div className="page">
                 {!showNextSteps ? (
                     <div id="scheduler-form">
-                        <ZonePicker zone={zone} onChange={setZone} legend="Where do you live?" />
+                        <TownPicker town={town} onChange={setTown} />
+                        <ZonePicker town={town} zone={zone} onChange={setZone} legend="Where do you live?" />
 
                         <fieldset className="field">
                             <legend>
