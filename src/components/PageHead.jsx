@@ -1,17 +1,20 @@
 import React from 'react';
 import Painting from './Painting';
 
-// A page heading on a wash of sky, with a line of trees underneath unless `scenery` is false.
-function PageHead({ eyebrow, title, children, scenery = true }) {
+// A page heading on a soft wash of sky. Compact mode fades the sky smoothly into paper with no treeline wall.
+function PageHead({ title, action, children, wide = false, className = '' }) {
     return (
-        <div className="page-head">
-            <Painting name="sky" className="hero-sky" />
-            <div className="page-head-inner">
-                {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-                {title && <h1>{title}</h1>}
+        <div className={`page-head sub-head ${className}`.trim()}>
+            <Painting name="sky" className="hero-sky sky-fade" />
+            <div className={`page-head-inner${wide ? ' wide' : ''}`}>
+                {(title || action) && (
+                    <div className="sub-head-top">
+                        {title && <h1>{title}</h1>}
+                        {action}
+                    </div>
+                )}
                 {children}
             </div>
-            {scenery && <Painting name="treeline" className="treeline" />}
         </div>
     );
 }

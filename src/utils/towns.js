@@ -5,12 +5,13 @@ export const TOWNS = {
         id: 'maplewood',
         name: 'Maplewood',
         fullName: 'Maplewood, NJ',
+        pickupDaysSummary: 'Mon, Tue & Wed pickups',
         zones: ['Monday', 'Tuesday', 'Wednesday'],
         defaultZone: 'Monday',
         zoneMeta: {
-            Monday: { name: 'Zone 1 & 2', sub: 'Mondays', night: 'Sunday Night', morning: 'Monday Morning', fileSlug: 'Monday' },
-            Tuesday: { name: 'Zone 3 & 4', sub: 'Tuesdays', night: 'Monday Night', morning: 'Tuesday Morning', fileSlug: 'Tuesday' },
-            Wednesday: { name: 'Zone 5 & 6', sub: 'Wednesdays', night: 'Tuesday Night', morning: 'Wednesday Morning', fileSlug: 'Wednesday' },
+            Monday: { name: 'Zone 1 & 2', sub: 'Mondays', shortDay: 'Mon', detail: 'Mondays', night: 'Sunday Night', morning: 'Monday Morning', fileSlug: 'Monday' },
+            Tuesday: { name: 'Zone 3 & 4', sub: 'Tuesdays', shortDay: 'Tue', detail: 'Tuesdays', night: 'Monday Night', morning: 'Tuesday Morning', fileSlug: 'Tuesday' },
+            Wednesday: { name: 'Zone 5 & 6', sub: 'Wednesdays', shortDay: 'Wed', detail: 'Wednesdays', night: 'Tuesday Night', morning: 'Wednesday Morning', fileSlug: 'Wednesday' },
         },
         guidelines: {
             fibers: [
@@ -65,11 +66,12 @@ export const TOWNS = {
         id: 'south-orange',
         name: 'South Orange',
         fullName: 'South Orange, NJ',
+        pickupDaysSummary: 'Thu & Fri pickups',
         zones: ['Thursday', 'Friday'],
         defaultZone: 'Thursday',
         zoneMeta: {
-            Thursday: { name: 'West Side', sub: 'Thursdays', night: 'Wednesday Night', morning: 'Thursday Morning', fileSlug: 'West' },
-            Friday: { name: 'East Side', sub: 'Fridays', night: 'Thursday Night', morning: 'Friday Morning', fileSlug: 'East' },
+            Thursday: { name: 'West Side', sub: 'Thursdays', shortDay: 'Thu', detail: 'Thursdays · west of Scotland Rd & Valley St', night: 'Wednesday Night', morning: 'Thursday Morning', fileSlug: 'West' },
+            Friday: { name: 'East Side', sub: 'Fridays', shortDay: 'Fri', detail: 'Fridays · Scotland Rd, Valley St & east', night: 'Thursday Night', morning: 'Friday Morning', fileSlug: 'East' },
         },
         guidelines: {
             fibers: [

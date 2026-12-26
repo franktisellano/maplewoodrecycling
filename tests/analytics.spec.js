@@ -37,7 +37,7 @@ function decodePostHogBody(request) {
         const params = new URLSearchParams(text);
         const data = params.get('data');
         if (!data) return [];
-        const decoded = compression === 'base64' || !data.trim().startsWith('{') && !data.trim().startsWith('[')
+        const decoded = compression === 'base64' || (!data.trim().startsWith('{') && !data.trim().startsWith('['))
             ? Buffer.from(data, 'base64').toString('utf8')
             : data;
         const parsed = JSON.parse(decoded);
@@ -117,20 +117,35 @@ async function tapOrClick(locator) {
     else await locator.click();
 }
 
-async function pickTown(page, name) {
-    const btn = page.getByRole('button', { name, exact: true });
+async function completeFirstRun(page, townName, zoneLabel) {
+    await tapOrClick(page.getByRole('button', { name: new RegExp(townName) }));
+    await tapOrClick(page.getByRole('button', { name: new RegExp(zoneLabel) }));
+}
+
+async function switchZone(page, label) {
+    const mobileBtn = page.locator('.mobile-loc-change');
+    const trigger = (await mobileBtn.isVisible()) ? mobileBtn : page.locator('.header-loc-pill');
+    await tapOrClick(trigger);
+    const dialog = page.getByRole('dialog', { name: /Your town/i });
+    await expect(dialog).toBeVisible();
+    await tapOrClick(dialog.getByRole('button', { name: new RegExp(label) }));
+    await expect(dialog).toBeHidden();
+}
+
+async function pickInlineTown(page, name) {
+    const btn = page.locator('.inline-town-tabs').getByRole('button', { name, exact: true });
     await tapOrClick(btn);
     await expect(btn).toHaveAttribute('aria-pressed', 'true');
 }
 
-async function chooseZone(page, day) {
+async function chooseInlineZone(page, day) {
     const input = page.locator(`.zone-picker input[value="${day}"]`);
     const card = input.locator('xpath=..');
     await tapOrClick(card);
     await expect(input).toBeChecked();
 }
 
-test('default visit keeps town as none while marking default source', async ({ page }) => {
+test('default first-run visit keeps town as none while marking default source', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
     const ph = await interceptPostHog(page);
 
@@ -226,27 +241,25 @@ test('legacy zone cookie resolves town while corrupted or mismatched cookies do 
     expect(mismatched.properties.has_saved_zone).toBe(false);
 });
 
-test('switching towns immediately updates super properties across SPA navigation', async ({ page }) => {
+test('first-run zone choice and PlaceSwitcher immediately update super properties across SPA navigation', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
     const ph = await interceptPostHog(page);
 
     await page.goto('/');
     await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/');
 
-    await pickTown(page, 'South Orange');
-    const townSet = await ph.waitForEvent((e) => e.event === 'town set');
-    expect(townSet.properties.town).toBe('south-orange');
-    expect(townSet.properties.zone).toBe('Thursday');
-    expect(townSet.properties.previous_town).toBe('none');
-    expect(townSet.properties.town_source).toBe('saved');
-    expect(townSet.properties.has_saved_zone).toBe(true);
+    // Step 1 -> Step 2 saves South Orange West Side (Thursday)
+    await completeFirstRun(page, 'South Orange', 'West Side');
+    const firstZoneSet = await ph.waitForEvent((e) => e.event === 'zone set' && e.properties.zone === 'Thursday');
+    expect(firstZoneSet.properties.town).toBe('south-orange');
+    expect(firstZoneSet.properties.previous_town).toBe('none');
+    expect(firstZoneSet.properties.town_source).toBe('saved');
+    expect(firstZoneSet.properties.has_saved_zone).toBe(true);
 
-    // Clicking the already-saved active town should not emit a duplicate event.
-    await pickTown(page, 'South Orange');
-    await chooseZone(page, 'Friday');
-    const zoneSet = await ph.waitForEvent((e) => e.event === 'zone set');
+    // Switch via PlaceSwitcher to East Side (Friday)
+    await switchZone(page, 'East Side');
+    const zoneSet = await ph.waitForEvent((e) => e.event === 'zone set' && e.properties.zone === 'Friday');
     expect(zoneSet.properties.town).toBe('south-orange');
-    expect(zoneSet.properties.zone).toBe('Friday');
     expect(zoneSet.properties.previous_town).toBe('south-orange');
     expect(zoneSet.properties.previous_zone).toBe('Thursday');
 
@@ -261,8 +274,6 @@ test('switching towns immediately updates super properties across SPA navigation
     const remindersPv = await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/reminders');
     expect(remindersPv.properties.town).toBe('south-orange');
     expect(remindersPv.properties.zone).toBe('Friday');
-
-    expect(ph.events.filter((e) => e.event === 'town set')).toHaveLength(1);
 });
 
 test('find-zone reports accurate town/zone for South Orange and Maplewood without leaking addresses', async ({ page }) => {
@@ -330,12 +341,13 @@ test('find-zone reports accurate town/zone for South Orange and Maplewood withou
     expect(JSON.stringify(noMatch)).not.toContain('Nowhere St');
 });
 
-test('calendar downloads distinguish default vs saved town and report kind, reminder, and year', async ({ page }) => {
+test('calendar downloads report town, zone, kind, reminder, and year after zone selection', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
     const ph = await interceptPostHog(page);
 
-    // Brand-new visitor downloads default Maplewood Google Calendar without saving a town cookie.
     await page.goto('/reminders');
+    // Unsaved visitor picks Maplewood Zone 1 & 2 (Monday) and downloads Google Calendar
+    await chooseInlineZone(page, 'Monday');
     const googleDownloadPromise = page.waitForEvent('download');
     await tapOrClick(page.getByRole('button', { name: /Google Calendar/ }));
     await googleDownloadPromise;
@@ -345,23 +357,16 @@ test('calendar downloads distinguish default vs saved town and report kind, remi
     expect(googleEvent.properties.zone).toBe('Monday');
     expect(googleEvent.properties.reminder).toBe('night');
     expect(googleEvent.properties.year).toBe(2027);
-    expect(googleEvent.properties.town_source).toBe('default');
-    expect(googleEvent.properties.has_saved_zone).toBe(false);
+    expect(googleEvent.properties.town_source).toBe('saved');
+    expect(googleEvent.properties.has_saved_zone).toBe(true);
 
-    // Subsequent pageview still reflects unsaved state (not polluted by default download).
-    await tapOrClick(page.getByRole('link', { name: 'Guidelines' }).first());
-    const unsavedPv = await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/guidelines');
-    expect(unsavedPv.properties.town).toBe('none');
-    expect(unsavedPv.properties.town_source).toBe('default');
-    expect(unsavedPv.properties.has_saved_zone).toBe(false);
-
-    // Saved South Orange East Side visitor switches to morning, previews, and downloads Apple Calendar.
-    await tapOrClick(page.getByRole('link', { name: 'Reminders' }).first());
-    await pickTown(page, 'South Orange');
-    await chooseZone(page, 'Friday');
+    // Switch to South Orange East Side morning, preview, and download Apple Calendar.
+    await tapOrClick(page.getByRole('button', { name: 'Start over' }));
+    await pickInlineTown(page, 'South Orange');
+    await chooseInlineZone(page, 'Friday');
     await tapOrClick(page.locator('input[name="reminder-timing"][value="morning"]').locator('xpath=..'));
 
-    await tapOrClick(page.getByRole('button', { name: 'Preview the reminders first' }));
+    await tapOrClick(page.getByRole('button', { name: /Preview all \d+ reminders first/ }));
     const previewEvent = await ph.waitForEvent((e) => e.event === 'reminders previewed');
     expect(previewEvent.properties.town).toBe('south-orange');
     expect(previewEvent.properties.zone).toBe('Friday');
@@ -383,7 +388,7 @@ test('calendar downloads distinguish default vs saved town and report kind, remi
     expect(appleEvent.properties.has_saved_zone).toBe(true);
 });
 
-test('banner dismissal, schedule expansion, and DPW link clicks are tracked cleanly', async ({ page, context, baseURL }) => {
+test('schedule expansion and DPW link clicks are tracked cleanly', async ({ page, context, baseURL }) => {
     await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
     const ph = await interceptPostHog(page);
 
@@ -393,13 +398,7 @@ test('banner dismissal, schedule expansion, and DPW link clicks are tracked clea
     ]);
     await page.goto('/');
 
-    await tapOrClick(page.getByRole('button', { name: 'Dismiss banner' }));
-    const dismissed = await ph.waitForEvent((e) => e.event === 'banner dismissed');
-    expect(dismissed.properties.year).toBe(2027);
-    expect(dismissed.properties.town).toBe('south-orange');
-    expect(dismissed.properties.zone).toBe('Thursday');
-
-    await tapOrClick(page.getByRole('button', { name: 'Show the rest of the year' }));
+    await tapOrClick(page.locator('.upcoming-toggle'));
     const expanded = await ph.waitForEvent((e) => e.event === 'schedule expanded');
     expect(expanded.properties.town).toBe('south-orange');
     expect(expanded.properties.zone).toBe('Thursday');
@@ -465,6 +464,7 @@ for (const { origin, channel, siteDomain, hostname } of DOMAIN_CASES) {
 }
 
 test('in-session town selection persists in PostHog super properties when cookies are blocked', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-03-04T10:00:00'));
     await page.addInitScript(() => {
         Object.defineProperty(document, 'cookie', {
             get: () => '',
@@ -477,20 +477,20 @@ test('in-session town selection persists in PostHog super properties when cookie
     await page.goto('/');
     await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/');
 
-    await pickTown(page, 'South Orange');
-    const townSet = await ph.waitForEvent((e) => e.event === 'town set');
-    expect(townSet.properties.town).toBe('south-orange');
-    expect(townSet.properties.zone).toBe('Thursday');
-    expect(townSet.properties.town_source).toBe('saved');
-    expect(townSet.properties.has_saved_zone).toBe(true);
+    await completeFirstRun(page, 'South Orange', 'West Side');
+    const zoneSet = await ph.waitForEvent((e) => e.event === 'zone set');
+    expect(zoneSet.properties.town).toBe('south-orange');
+    expect(zoneSet.properties.zone).toBe('Thursday');
+    expect(zoneSet.properties.town_source).toBe('saved');
+    expect(zoneSet.properties.has_saved_zone).toBe(true);
 
     // Subsequent events that rely on super properties must NOT be clobbered back to 'none'.
-    await tapOrClick(page.getByRole('button', { name: 'Dismiss banner' }));
-    const dismissed = await ph.waitForEvent((e) => e.event === 'banner dismissed');
-    expect(dismissed.properties.town).toBe('south-orange');
-    expect(dismissed.properties.zone).toBe('Thursday');
-    expect(dismissed.properties.town_source).toBe('saved');
-    expect(dismissed.properties.has_saved_zone).toBe(true);
+    await tapOrClick(page.locator('.upcoming-toggle'));
+    const expanded = await ph.waitForEvent((e) => e.event === 'schedule expanded');
+    expect(expanded.properties.town).toBe('south-orange');
+    expect(expanded.properties.zone).toBe('Thursday');
+    expect(expanded.properties.town_source).toBe('saved');
+    expect(expanded.properties.has_saved_zone).toBe(true);
 
     await tapOrClick(page.getByRole('link', { name: 'Guidelines' }).first());
     const pv = await ph.waitForEvent((e) => e.event === '$pageview' && e.properties.$pathname === '/guidelines');
@@ -507,7 +507,7 @@ test('respects Do Not Track and Global Privacy Control by sending zero events', 
     const ph = await interceptPostHog(page);
 
     await page.goto('/');
-    await pickTown(page, 'South Orange');
+    await completeFirstRun(page, 'South Orange', 'West Side');
     await page.waitForTimeout(3600);
     expect(ph.events).toHaveLength(0);
 });

@@ -81,6 +81,7 @@ export function TownZoneProvider({ children }) {
                 town: state.town,
                 zone: state.zone,
                 hasSaved: state.hasSaved,
+                hasSavedLocation: state.hasSaved,
                 townSource: state.townSource,
                 setTown,
                 setZone,

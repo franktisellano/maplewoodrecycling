@@ -31,6 +31,11 @@ export function generateICS(events, { calName = 'SOMA Recycling', domain = 'soma
             `DTEND:${formatICSDate(event.end)}`,
             `SUMMARY:${event.summary}`,
             `DESCRIPTION:${event.description || ''}`,
+            'BEGIN:VALARM',
+            'TRIGGER:PT0M',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:${event.summary}`,
+            'END:VALARM',
             'END:VEVENT'
         ].join('\r\n');
     });

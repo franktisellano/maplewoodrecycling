@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ZoneMap from '../components/ZoneMap';
 import { determineLocation } from '../utils/zoneCoordinates';
 import { useTownZone } from '../utils/useZone';
@@ -23,8 +23,18 @@ function useDebounce(value, delay) {
 
 const SOMA_VIEWBOX = '-74.33,40.78,-74.20,40.68';
 
+const ZONE_KEY = [
+    { zone: 'Monday', town: 'maplewood', color: '#7f9f78', label: 'MW Mon (1&2)' },
+    { zone: 'Tuesday', town: 'maplewood', color: '#6f93ad', label: 'MW Tue (3&4)' },
+    { zone: 'Wednesday', town: 'maplewood', color: '#c99b62', label: 'MW Wed (5&6)' },
+    { zone: 'Thursday', town: 'south-orange', color: '#7fa39c', label: 'SO Thu (West)' },
+    { zone: 'Friday', town: 'south-orange', color: '#9a8eb0', label: 'SO Fri (East)' },
+];
+
 function FindYourZone() {
     const { setTownAndZone } = useTownZone();
+    const [searchParams] = useSearchParams();
+    const returnTo = searchParams.get('returnTo');
     const [address, setAddress] = useState('');
     const [suggestions, setSuggestions] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -55,7 +65,7 @@ function FindYourZone() {
                     setShowSuggestions(true);
                 }
             } catch (err) {
-                console.error("Autocomplete fetch error:", err);
+                console.error('Autocomplete fetch error:', err);
             }
         };
 
@@ -72,9 +82,9 @@ function FindYourZone() {
                 setShowSuggestions(false);
             }
         }
-        document.addEventListener("pointerdown", handleClickOutside);
+        document.addEventListener('pointerdown', handleClickOutside);
         return () => {
-            document.removeEventListener("pointerdown", handleClickOutside);
+            document.removeEventListener('pointerdown', handleClickOutside);
         };
     }, [wrapperRef]);
 
@@ -121,7 +131,9 @@ function FindYourZone() {
             });
         } else {
             capture('zone not found', { reason: 'outside zones' });
-            setError("Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Please select your zone manually or check the map.");
+            setError(
+                "Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Tap your area on the map or pick a zone from the key below."
+            );
         }
         setSearching(false);
     };
@@ -148,26 +160,42 @@ function FindYourZone() {
                 const lon = parseFloat(data[0].lon);
                 processSearchResult(lat, lon);
             } else {
-                setError("Address not found in Maplewood or South Orange. Please try again.");
+                setError('Address not found in Maplewood or South Orange. Please try again.');
                 capture('zone not found', { reason: 'no address' });
                 setSearching(false);
             }
         } catch {
-            setError("Something went wrong. Please try again.");
+            setError('Something went wrong. Please try again.');
             setSearching(false);
         }
     };
 
+    const handleDirectZoneSelect = (zone, town, how) => {
+        setError(null);
+        setResult({ town, zone });
+        setTownAndZone(town, zone);
+        capture('zone found', {
+            how,
+            town,
+            zone,
+            town_source: 'saved',
+            has_saved_zone: true,
+        });
+    };
+
     const resultTown = result ? TOWNS[result.town] : null;
     const resultZoneName = resultTown ? resultTown.zoneMeta[result.zone].name : null;
+    const isFromReminders = returnTo === '/reminders';
 
     return (
         <>
-            <PageHead eyebrow="Zone lookup" title="Find your zone">
-                <p className="lede">Enter your Maplewood or South Orange address to see your recycling day, or tap your area on the map.</p>
+            <PageHead title="Find your zone" className="fz-head">
+                <p className="sub-lede">
+                    Enter your Maplewood or South Orange address, or tap your area on the map.
+                </p>
             </PageHead>
 
-            <div className="page">
+            <div className="page fz-page">
                 <form className="address-search" onSubmit={handleSearch} ref={wrapperRef}>
                     <div className="address-field">
                         <label className="visually-hidden" htmlFor="address">Street address</label>
@@ -204,12 +232,36 @@ function FindYourZone() {
                 </form>
 
                 {result && resultTown && (
-                    <div className="notice success" role="status">
+                    <div className="notice success fz-result" role="status">
                         <p className="notice-title">
-                            You're in {resultTown.name} ({resultZoneName}), with pickup on {result.zone}s.
+                            You&rsquo;re in {resultTown.name} ({resultZoneName}), with pickup on {result.zone}s.
                         </p>
-                        <p>We've saved this as your zone.</p>
-                        <Link className="more" to="/"><span className="label">See your schedule</span> <span className="arrow">→</span></Link>
+                        <p>We&rsquo;ve saved this as your zone.</p>
+                        <div className="fz-result-links">
+                            {isFromReminders ? (
+                                <>
+                                    <Link className="more" to="/reminders">
+                                        <span className="label">Back to reminders</span>{' '}
+                                        <span className="arrow" aria-hidden="true">→</span>
+                                    </Link>
+                                    <Link className="more fz-secondary-link" to="/">
+                                        <span className="label">See your schedule</span>{' '}
+                                        <span className="arrow" aria-hidden="true">→</span>
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    <Link className="more" to="/">
+                                        <span className="label">See your schedule</span>{' '}
+                                        <span className="arrow" aria-hidden="true">→</span>
+                                    </Link>
+                                    <Link className="more fz-secondary-link" to="/reminders">
+                                        <span className="label">Set up reminders</span>{' '}
+                                        <span className="arrow" aria-hidden="true">→</span>
+                                    </Link>
+                                </>
+                            )}
+                        </div>
                     </div>
                 )}
 
@@ -221,22 +273,31 @@ function FindYourZone() {
 
                 <ZoneMap
                     currentZone={result?.zone ?? null}
-                    onZoneSelect={(zone, town) => {
-                        setResult({ town, zone });
-                        setTownAndZone(town, zone);
-                        capture('zone found', {
-                            how: 'map',
-                            town,
-                            zone,
-                            town_source: 'saved',
-                            has_saved_zone: true,
-                        });
-                    }}
+                    onZoneSelect={(zone, town) => handleDirectZoneSelect(zone, town, 'map')}
                     markerPosition={markerPosition}
                 />
 
+                <div className="zone-key" role="group" aria-label="Recycling zone color key">
+                    {ZONE_KEY.map(({ zone, town, color, label }) => {
+                        const isActive = result?.zone === zone;
+                        return (
+                            <button
+                                key={zone}
+                                type="button"
+                                className={`zone-key-item${isActive ? ' active' : ''}`}
+                                aria-pressed={isActive}
+                                onClick={() => handleDirectZoneSelect(zone, town, 'legend')}
+                            >
+                                <span className="zone-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+                                <span>{label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
                 <p className="aside">
-                    Map boundaries are approximate. If you're near a border, double-check with the official Maplewood or South Orange map.
+                    Map boundaries are approximate. If you&rsquo;re near a border, double-check with the
+                    official Maplewood or South Orange map.
                 </p>
             </div>
         </>
