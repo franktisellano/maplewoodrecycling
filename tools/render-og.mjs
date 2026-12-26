@@ -23,7 +23,6 @@ function toDataUri(filename) {
 
 const skyUri = toDataUri('sky.webp');
 const streetUri = toDataUri('street.webp');
-const markUri = toDataUri('mark.webp');
 
 const html = `<!doctype html>
 <html lang="en">
@@ -57,7 +56,7 @@ const html = `<!doctype html>
     top: 0;
     left: 0;
     width: 100%;
-    height: 78%;
+    height: 82%;
     object-fit: cover;
     object-position: center top;
   }
@@ -66,12 +65,12 @@ const html = `<!doctype html>
     top: 0;
     left: 0;
     width: 100%;
-    height: 78%;
+    height: 82%;
     background: linear-gradient(
       to bottom,
-      rgba(248, 243, 232, 0.05) 0%,
+      rgba(248, 243, 232, 0.03) 0%,
       rgba(248, 243, 232, 0.08) 55%,
-      rgba(248, 243, 232, 0.92) 100%
+      rgba(248, 243, 232, 0.94) 100%
     );
   }
   .street-wrap {
@@ -79,7 +78,7 @@ const html = `<!doctype html>
     left: 0;
     right: 0;
     bottom: 0;
-    height: 300px;
+    height: 295px;
     overflow: hidden;
   }
   .street {
@@ -95,103 +94,26 @@ const html = `<!doctype html>
     z-index: 2;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 66px 80px 0;
-  }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-    font-size: 21px;
-    font-style: italic;
-    color: #4f5d55;
-    letter-spacing: 0.005em;
-  }
-  .eyebrow img {
-    width: 32px;
-    height: 32px;
-    display: block;
+    align-items: flex-end;
+    text-align: right;
+    padding: 54px 76px 0;
   }
   h1 {
     margin: 0;
     font-family: "Fraunces", Georgia, serif;
-    font-weight: 400;
+    font-weight: 420;
     font-variation-settings: "SOFT" 100, "WONK" 0;
-    font-size: 68px;
-    line-height: 1.06;
-    letter-spacing: -0.018em;
+    font-size: 108px;
+    line-height: 0.98;
+    letter-spacing: -0.025em;
     color: #2f3a33;
   }
   .subtitle {
-    margin: 14px 0 0;
-    font-size: 24px;
-    line-height: 1.4;
-    color: #47564d;
-  }
-  .pills {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    margin-top: 24px;
-  }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 18px 10px 15px;
-    border-radius: 999px;
-    font-size: 19px;
-    line-height: 1.2;
-    backdrop-filter: blur(4px);
-  }
-  .pill-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50% 45% 55% 48%;
-    flex: none;
-  }
-  .pill strong {
-    font-family: "Fraunces", Georgia, serif;
-    font-weight: 450;
-    font-variation-settings: "SOFT" 100;
-  }
-  .pill span.detail {
+    margin: 16px 0 0;
+    font-size: 34px;
     font-style: italic;
-    font-size: 17px;
-    opacity: 0.88;
-  }
-  .pill-fibers {
-    background: rgba(243, 224, 198, 0.78);
-    border: 1px solid rgba(154, 111, 69, 0.30);
-    color: #7c5631;
-  }
-  .pill-fibers .pill-dot {
-    background: radial-gradient(circle at 40% 40%, rgba(222, 186, 140, 0.8), rgba(176, 130, 82, 0.95));
-  }
-  .pill-commingled {
-    background: rgba(215, 229, 239, 0.82);
-    border: 1px solid rgba(79, 117, 145, 0.30);
-    color: #3d5f78;
-  }
-  .pill-commingled .pill-dot {
-    background: radial-gradient(circle at 40% 40%, rgba(170, 196, 214, 0.8), rgba(95, 135, 165, 0.95));
-  }
-  .domain {
-    position: absolute;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3;
-    padding: 4px 14px;
-    border-radius: 999px;
-    background: rgba(248, 243, 232, 0.82);
-    border: 1px solid rgba(93, 122, 95, 0.22);
-    font-size: 15px;
-    color: #44604a;
-    letter-spacing: 0.015em;
+    line-height: 1.25;
+    color: #44534a;
   }
   .frame {
     position: absolute;
@@ -210,24 +132,8 @@ const html = `<!doctype html>
       <img class="street" src="${streetUri}" alt="" />
     </div>
     <div class="content">
-      <div class="eyebrow">
-        <img src="${markUri}" alt="" />
-        <span>Maplewood, NJ &middot; 2027</span>
-      </div>
-      <h1>Maplewood Recycling</h1>
-      <p class="subtitle">2027 pickup schedule, guidelines &amp; calendar reminders</p>
-      <div class="pills">
-        <div class="pill pill-fibers">
-          <span class="pill-dot"></span>
-          <strong>Fibers</strong>
-          <span class="detail">Paper &amp; cardboard</span>
-        </div>
-        <div class="pill pill-commingled">
-          <span class="pill-dot"></span>
-          <strong>Commingled</strong>
-          <span class="detail">Glass, metal &amp; plastic</span>
-        </div>
-      </div>
+      <h1>Maplewood<br />Recycling</h1>
+      <p class="subtitle">2027 schedule &amp; calendar reminders</p>
     </div>
     <div class="frame"></div>
   </div>
