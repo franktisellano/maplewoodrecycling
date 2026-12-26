@@ -1,6 +1,4 @@
-// Renders the 1200x630 Open Graph social share images:
-//   - public/og-image.png       (maplewoodrecycling.com)
-//   - public/og-image-soma.png  (somarecycling.com)
+// Renders the 1200x630 Open Graph social share image (public/og-image.png)
 // using the site's pre-rendered watercolor artwork and Fraunces / Lora typography.
 //
 // Run: npm run og
@@ -29,11 +27,6 @@ const streetUri = toDataUri('street.webp');
 const VARIANTS = [
     {
         file: 'og-image.png',
-        title: 'Maplewood<br />Recycling',
-        subtitle: '2027 schedule &amp; calendar reminders',
-    },
-    {
-        file: 'og-image-soma.png',
         title: 'SOMA<br />Recycling',
         subtitle: 'Maplewood &amp; South Orange &middot; 2027 schedule',
     },

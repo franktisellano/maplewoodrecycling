@@ -129,27 +129,10 @@ export function getTownForZone(zone) {
     return 'maplewood';
 }
 
-export function isSomaDomain() {
-    if (typeof window === 'undefined') return false;
-    if (window.location.hostname.includes('somarecycling')) return true;
-    try {
-        return new URLSearchParams(window.location.search).get('site') === 'soma';
-    } catch {
-        return false;
-    }
-}
-
 export function getSiteBrand() {
-    if (isSomaDomain()) {
-        return {
-            name: 'SOMA Recycling',
-            domain: 'somarecycling.com',
-            isSoma: true,
-        };
-    }
     return {
-        name: 'Maplewood Recycling',
-        domain: 'maplewoodrecycling.com',
-        isSoma: false,
+        name: 'SOMA Recycling',
+        domain: 'somarecycling.com',
+        isSoma: true,
     };
 }

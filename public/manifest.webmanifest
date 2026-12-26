@@ -1,7 +1,7 @@
 {
-  "name": "Maplewood Recycling",
+  "name": "SOMA Recycling",
   "short_name": "Recycling",
-  "description": "Maplewood, NJ curbside recycling schedule, guidelines, and calendar reminders.",
+  "description": "Maplewood & South Orange, NJ curbside recycling schedule, guidelines, and calendar reminders.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f3e8",

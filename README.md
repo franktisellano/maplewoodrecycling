@@ -1,6 +1,6 @@
-# Maplewood Recycling Helper ♻️
+# SOMA Recycling ♻️
 
-A modern, mobile-friendly web application to help Maplewood, NJ residents track their 2027 recycling schedule.
+A modern, mobile-friendly web application to help Maplewood & South Orange, NJ residents track their 2027 recycling schedule.
 
 ## Features
 

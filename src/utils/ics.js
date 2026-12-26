@@ -9,7 +9,7 @@ export function formatICSDate(date) {
  * @param {Object} [options] - Optional calendar name and UID domain
  * @returns {string} ICS file content
  */
-export function generateICS(events, { calName = 'Maplewood Recycling', domain = 'maplewoodrecycling.com' } = {}) {
+export function generateICS(events, { calName = 'SOMA Recycling', domain = 'somarecycling.com' } = {}) {
     const header = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',

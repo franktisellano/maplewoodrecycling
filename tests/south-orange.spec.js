@@ -141,8 +141,8 @@ test('reminders page previews and exports South Orange 2027 schedules', async ({
     expect(icsContent).toContain('X-WR-CALNAME:South Orange Recycling');
 });
 
-test('?site=soma displays SOMA Recycling branding', async ({ page }) => {
-    await page.goto('/?site=soma');
+test('displays SOMA Recycling branding by default', async ({ page }) => {
+    await page.goto('/');
     await expect(page.locator('.wordmark')).toHaveAttribute('aria-label', 'SOMA Recycling');
     await expect(page).toHaveTitle('SOMA Recycling');
 });
