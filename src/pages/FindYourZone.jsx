@@ -112,7 +112,13 @@ function FindYourZone() {
         if (found) {
             setResult(found);
             setTownAndZone(found.town, found.zone);
-            capture('zone found', { how: 'address', town: found.town, zone: found.zone });
+            capture('zone found', {
+                how: 'address',
+                town: found.town,
+                zone: found.zone,
+                town_source: 'saved',
+                has_saved_zone: true,
+            });
         } else {
             capture('zone not found', { reason: 'outside zones' });
             setError("Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Please select your zone manually or check the map.");
@@ -218,7 +224,13 @@ function FindYourZone() {
                     onZoneSelect={(zone, town) => {
                         setResult({ town, zone });
                         setTownAndZone(town, zone);
-                        capture('zone found', { how: 'map', town, zone });
+                        capture('zone found', {
+                            how: 'map',
+                            town,
+                            zone,
+                            town_source: 'saved',
+                            has_saved_zone: true,
+                        });
                     }}
                     markerPosition={markerPosition}
                 />

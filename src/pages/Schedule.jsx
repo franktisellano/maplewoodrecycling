@@ -6,6 +6,7 @@ import Painting from '../components/Painting';
 import TownPicker from '../components/TownPicker';
 import ZonePicker from '../components/ZonePicker';
 import { useTownZone } from '../utils/useZone';
+import { capture } from '../utils/analytics';
 
 const UPCOMING_COUNT = 4;
 
@@ -19,7 +20,7 @@ function TypeLabel({ type }) {
 }
 
 function Schedule() {
-    const { town, zone, setTown, setZone } = useTownZone();
+    const { town, zone, hasSaved, townSource, setTown, setZone } = useTownZone();
     const [showAll, setShowAll] = useState(false);
 
     const schedule = generateCombinedScheduleData(zone);
@@ -126,7 +127,22 @@ function Schedule() {
                         ))}
                     </ol>
                     {later.length > UPCOMING_COUNT && (
-                        <button className="link-button" onClick={() => setShowAll(!showAll)}>
+                        <button
+                            className="link-button"
+                            onClick={() => {
+                                const nextShowAll = !showAll;
+                                setShowAll(nextShowAll);
+                                if (nextShowAll) {
+                                    capture('schedule expanded', {
+                                        town,
+                                        zone,
+                                        year: SCHEDULE_YEAR,
+                                        town_source: townSource,
+                                        has_saved_zone: hasSaved,
+                                    });
+                                }
+                            }}
+                        >
                             {showAll ? 'Show less' : (nextYear && nextYear < SCHEDULE_YEAR ? `Show all of ${SCHEDULE_YEAR}` : 'Show the rest of the year')}
                         </button>
                     )}

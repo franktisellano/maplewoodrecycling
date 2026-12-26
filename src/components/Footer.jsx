@@ -3,9 +3,10 @@ import Painting from './Painting';
 import { SCHEDULE_YEAR } from '../utils/recycling';
 import { useTownZone } from '../utils/useZone';
 import { TOWNS } from '../utils/towns';
+import { capture } from '../utils/analytics';
 
 function Footer() {
-    const { town } = useTownZone();
+    const { town, zone, hasSaved, townSource } = useTownZone();
     const config = TOWNS[town] || TOWNS.maplewood;
 
     return (
@@ -14,7 +15,17 @@ function Footer() {
             <div className="footer-inner">
                 <p>
                     Based on the official {SCHEDULE_YEAR} {config.name}{' '}
-                    <a href={config.dpwUrl} target="_blank" rel="noopener">
+                    <a
+                        href={config.dpwUrl}
+                        target="_blank"
+                        rel="noopener"
+                        onClick={() => capture('dpw link clicked', {
+                            town: config.id,
+                            zone,
+                            town_source: townSource,
+                            has_saved_zone: hasSaved,
+                        })}
+                    >
                         {config.dpwLabel}
                     </a>.
                 </p>

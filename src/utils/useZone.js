@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { setCookie, getCookie } from './cookies';
-import { capture } from './analytics';
-import { TOWNS, getTownForZone } from './towns';
+import { capture, syncLocation } from './analytics';
+import { TOWNS, getTownForZone, resolveSavedTownZone } from './towns';
 
 const TOWN_COOKIE = 'recycling_town';
 const ZONE_COOKIE = 'recycling_zone';
@@ -9,19 +9,16 @@ const ZONE_COOKIE = 'recycling_zone';
 const TownZoneContext = createContext(null);
 
 function readInitialState() {
-    const savedZone = getCookie(ZONE_COOKIE);
-    const savedTown = getCookie(TOWN_COOKIE);
-    if (savedTown && TOWNS[savedTown]) {
-        const validZone = savedZone && TOWNS[savedTown].zones.includes(savedZone)
-            ? savedZone
-            : TOWNS[savedTown].defaultZone;
-        return { town: savedTown, zone: validZone };
+    const saved = resolveSavedTownZone(getCookie(TOWN_COOKIE), getCookie(ZONE_COOKIE));
+    if (saved.town !== 'none') {
+        return {
+            town: saved.town,
+            zone: saved.zone ?? TOWNS[saved.town].defaultZone,
+            hasSaved: saved.hasSavedZone,
+            townSource: saved.townSource,
+        };
     }
-    if (savedZone) {
-        const derivedTown = getTownForZone(savedZone);
-        return { town: derivedTown, zone: savedZone };
-    }
-    return { town: 'maplewood', zone: 'Monday' };
+    return { town: 'maplewood', zone: 'Monday', hasSaved: false, townSource: 'default' };
 }
 
 export function TownZoneProvider({ children }) {
@@ -29,6 +26,8 @@ export function TownZoneProvider({ children }) {
 
     const setTown = (nextTown) => {
         if (!TOWNS[nextTown]) return;
+        if (state.townSource === 'saved' && state.hasSaved && state.town === nextTown) return;
+        const previousTown = state.townSource === 'saved' ? state.town : 'none';
         const rememberedZone = getCookie(`${ZONE_COOKIE}_${nextTown}`);
         const nextZone = rememberedZone && TOWNS[nextTown].zones.includes(rememberedZone)
             ? rememberedZone
@@ -36,17 +35,34 @@ export function TownZoneProvider({ children }) {
         setCookie(TOWN_COOKIE, nextTown, 365);
         setCookie(ZONE_COOKIE, nextZone, 365);
         setCookie(`${ZONE_COOKIE}_${nextTown}`, nextZone, 365);
-        setState({ town: nextTown, zone: nextZone });
-        capture('town set', { town: nextTown });
+        setState({ town: nextTown, zone: nextZone, hasSaved: true, townSource: 'saved' });
+        syncLocation({ town: nextTown, zone: nextZone, townSource: 'saved', hasSavedZone: true });
+        capture('town set', {
+            town: nextTown,
+            zone: nextZone,
+            previous_town: previousTown,
+            town_source: 'saved',
+            has_saved_zone: true,
+        });
     };
 
     const setZone = (nextZone) => {
         const nextTown = getTownForZone(nextZone);
+        const previousTown = state.townSource === 'saved' ? state.town : 'none';
+        const previousZone = state.hasSaved ? state.zone : 'none';
         setCookie(TOWN_COOKIE, nextTown, 365);
         setCookie(ZONE_COOKIE, nextZone, 365);
         setCookie(`${ZONE_COOKIE}_${nextTown}`, nextZone, 365);
-        setState({ town: nextTown, zone: nextZone });
-        capture('zone set', { town: nextTown, zone: nextZone });
+        setState({ town: nextTown, zone: nextZone, hasSaved: true, townSource: 'saved' });
+        syncLocation({ town: nextTown, zone: nextZone, townSource: 'saved', hasSavedZone: true });
+        capture('zone set', {
+            town: nextTown,
+            zone: nextZone,
+            previous_town: previousTown,
+            previous_zone: previousZone,
+            town_source: 'saved',
+            has_saved_zone: true,
+        });
     };
 
     const setTownAndZone = (nextTown, nextZone) => {
@@ -54,12 +70,23 @@ export function TownZoneProvider({ children }) {
         setCookie(TOWN_COOKIE, resolvedTown, 365);
         setCookie(ZONE_COOKIE, nextZone, 365);
         setCookie(`${ZONE_COOKIE}_${resolvedTown}`, nextZone, 365);
-        setState({ town: resolvedTown, zone: nextZone });
+        setState({ town: resolvedTown, zone: nextZone, hasSaved: true, townSource: 'saved' });
+        syncLocation({ town: resolvedTown, zone: nextZone, townSource: 'saved', hasSavedZone: true });
     };
 
     return React.createElement(
         TownZoneContext.Provider,
-        { value: { town: state.town, zone: state.zone, setTown, setZone, setTownAndZone } },
+        {
+            value: {
+                town: state.town,
+                zone: state.zone,
+                hasSaved: state.hasSaved,
+                townSource: state.townSource,
+                setTown,
+                setZone,
+                setTownAndZone,
+            },
+        },
         children
     );
 }

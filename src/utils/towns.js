@@ -129,6 +129,38 @@ export function getTownForZone(zone) {
     return 'maplewood';
 }
 
+export function isValidZone(zone) {
+    return TOWN_ORDER.some((id) => TOWNS[id].zones.includes(zone));
+}
+
+export function resolveSavedTownZone(savedTown, savedZone) {
+    if (savedTown && TOWNS[savedTown]) {
+        const zone = savedZone && TOWNS[savedTown].zones.includes(savedZone)
+            ? savedZone
+            : null;
+        return {
+            town: savedTown,
+            zone,
+            hasSavedZone: Boolean(zone),
+            townSource: 'saved',
+        };
+    }
+    if (savedZone && isValidZone(savedZone)) {
+        return {
+            town: getTownForZone(savedZone),
+            zone: savedZone,
+            hasSavedZone: true,
+            townSource: 'saved',
+        };
+    }
+    return {
+        town: 'none',
+        zone: 'none',
+        hasSavedZone: false,
+        townSource: 'default',
+    };
+}
+
 export function getSiteBrand() {
     return {
         name: 'SOMA Recycling',

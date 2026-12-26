@@ -16,7 +16,7 @@ import TownPicker from '../components/TownPicker';
 import ZonePicker from '../components/ZonePicker';
 
 function Reminders() {
-    const { town, zone, setTown, setZone } = useTownZone();
+    const { town, zone, hasSaved, townSource, setTown, setZone } = useTownZone();
     const townConfig = TOWNS[town] || TOWNS.maplewood;
     const zoneMeta = townConfig.zoneMeta[zone] || townConfig.zoneMeta[townConfig.defaultZone];
     const [reminderTiming, setReminderTiming] = useState('night');
@@ -100,7 +100,15 @@ function Reminders() {
         document.body.removeChild(link);
 
         setShowNextSteps('google');
-        capture('calendar added', { kind: 'google', reminder: reminderTiming, town, zone });
+        capture('calendar added', {
+            kind: 'google',
+            reminder: reminderTiming,
+            town,
+            zone,
+            year: SCHEDULE_YEAR,
+            town_source: townSource,
+            has_saved_zone: hasSaved,
+        });
     };
 
     const downloadAppleICS = () => {
@@ -156,11 +164,30 @@ function Reminders() {
         document.body.removeChild(link);
 
         setShowNextSteps('apple');
-        capture('calendar added', { kind: 'apple', reminder: reminderTiming, town, zone });
+        capture('calendar added', {
+            kind: 'apple',
+            reminder: reminderTiming,
+            town,
+            zone,
+            year: SCHEDULE_YEAR,
+            town_source: townSource,
+            has_saved_zone: hasSaved,
+        });
     };
 
     const toggleModal = () => {
-        setShowPreviewModal(!showPreviewModal);
+        const nextOpen = !showPreviewModal;
+        setShowPreviewModal(nextOpen);
+        if (nextOpen) {
+            capture('reminders previewed', {
+                town,
+                zone,
+                reminder: reminderTiming,
+                year: SCHEDULE_YEAR,
+                town_source: townSource,
+                has_saved_zone: hasSaved,
+            });
+        }
     };
 
     // Close preview modal on Escape and lock background scroll while it is open.

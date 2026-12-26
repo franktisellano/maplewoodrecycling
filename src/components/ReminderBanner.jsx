@@ -26,6 +26,7 @@ function ReminderBanner() {
         } catch {
             // Storage unavailable; banner stays hidden for this visit.
         }
+        capture('banner dismissed', { year: SCHEDULE_YEAR });
     };
 
     return (
