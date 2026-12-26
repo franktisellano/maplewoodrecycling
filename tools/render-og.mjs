@@ -28,11 +28,12 @@ const VARIANTS = [
     {
         file: 'og-image.png',
         title: 'SOMA<br />Recycling',
-        subtitle: 'Maplewood &amp; South Orange &middot; 2027 schedule',
+        subtitle: 'Maplewood &amp; South Orange',
+        year: '2027',
     },
 ];
 
-function buildHtml({ title, subtitle }) {
+function buildHtml({ title, subtitle, year }) {
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -124,6 +125,19 @@ function buildHtml({ title, subtitle }) {
     line-height: 1.25;
     color: #44534a;
   }
+  .year {
+    position: absolute;
+    top: 62px;
+    right: 76px;
+    z-index: 2;
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-variation-settings: "SOFT" 100, "WONK" 0;
+    font-size: 58px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: #3f4e45;
+  }
   .frame {
     position: absolute;
     inset: 0;
@@ -144,6 +158,7 @@ function buildHtml({ title, subtitle }) {
       <h1>${title}</h1>
       <p class="subtitle">${subtitle}</p>
     </div>
+    <div class="year">${year}</div>
     <div class="frame"></div>
   </div>
 </body>
