@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Polygon, Tooltip, Marker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Polygon, CircleMarker, Tooltip, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { SOMA_MAP_CENTER } from '../utils/zoneCoordinates';
@@ -75,7 +75,7 @@ function ZoneMap({ onZoneSelect, currentZone, previewZone, markerPosition }) {
                         }}
                     />
 
-                    {ZONE_POLYGONS.map(({ zone, town, shortLabel, color, coords }) => {
+                    {ZONE_POLYGONS.map(({ zone, town, color, coords }) => {
                         const isSelected = (previewZone || currentZone) === zone;
                         return (
                             <Polygon
@@ -87,13 +87,26 @@ function ZoneMap({ onZoneSelect, currentZone, previewZone, markerPosition }) {
                                     mouseover: (e) => { e.target.setStyle({ fillOpacity: 0.68 }); },
                                     mouseout: (e) => { e.target.setStyle({ fillOpacity: isSelected ? 0.68 : 0.44 }); },
                                 }}
-                            >
-                                <Tooltip permanent direction="center" className="zone-map-label">
-                                    {shortLabel}
-                                </Tooltip>
-                            </Polygon>
+                            />
                         );
                     })}
+
+                    {ZONE_POLYGONS.flatMap(({ zone, labelPoints }) =>
+                        labelPoints.map(({ pos, text }) => (
+                            <CircleMarker
+                                key={`${zone}-${text}`}
+                                center={pos}
+                                radius={0}
+                                opacity={0}
+                                fillOpacity={0}
+                                interactive={false}
+                            >
+                                <Tooltip permanent direction="center" className="zone-map-label">
+                                    {text}
+                                </Tooltip>
+                            </CircleMarker>
+                        ))
+                    )}
 
                     {markerPosition && <Marker position={markerPosition} />}
 

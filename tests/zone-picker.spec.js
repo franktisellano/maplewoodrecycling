@@ -115,7 +115,7 @@ test('find-zone loads map, permanent labels, 5-zone color key preview, and retur
     await tapOrClick(page.locator('.rem-find-link'));
     await expect(page).toHaveURL(/\/find-zone\?returnTo=(?:\/|%2F)reminders$/);
     await expect(page.locator('.zone-map .leaflet-container')).toBeVisible();
-    await expect(page.locator('.zone-map-label')).toHaveCount(5);
+    await expect(page.locator('.zone-map-label')).toHaveCount(6);
     await expect(page.locator('.zone-key-item')).toHaveCount(5);
 
     // Tapping a color key item previews the zone without overwriting cookies until saved.
