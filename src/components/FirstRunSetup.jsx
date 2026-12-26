@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { TOWNS, TOWN_ORDER } from '../utils/towns';
 import { useTownZone } from '../utils/useZone';
@@ -12,6 +12,16 @@ import Painting from './Painting';
 function FirstRunSetup() {
     const { setZone } = useTownZone();
     const [pendingTown, setPendingTown] = useState(null);
+    const headingRef = useRef(null);
+    const didStepChangeRef = useRef(false);
+
+    useEffect(() => {
+        if (!didStepChangeRef.current) {
+            didStepChangeRef.current = true;
+            return;
+        }
+        headingRef.current?.focus();
+    }, [pendingTown]);
 
     const activeTownConfig = pendingTown ? TOWNS[pendingTown] : null;
 
@@ -23,8 +33,10 @@ function FirstRunSetup() {
                 <section className="setup-card" aria-labelledby="setup-heading">
                     {!activeTownConfig ? (
                         <>
-                            <p className="setup-step">Step 1 of 2</p>
-                            <h1 id="setup-heading">Which town do you live in?</h1>
+                            <p className="setup-step">SOMA Recycling · Step 1 of 2</p>
+                            <h1 id="setup-heading" ref={headingRef} tabIndex={-1}>
+                                Which town do you live in?
+                            </h1>
                             <p className="setup-sub">
                                 Choose your town and pickup zone once — we&rsquo;ll remember it for next time.
                             </p>
@@ -47,7 +59,7 @@ function FirstRunSetup() {
                             </div>
 
                             <p className="setup-lookup">
-                                Not sure of your zone?{' '}
+                                <span>Not sure of your zone?</span>{' '}
                                 <Link to="/find-zone">
                                     Look up your address <span aria-hidden="true">→</span>
                                 </Link>
@@ -66,7 +78,9 @@ function FirstRunSetup() {
                                 <span className="setup-step">Step 2 of 2</span>
                             </div>
 
-                            <h1 id="setup-heading">Which {activeTownConfig.name} zone are you in?</h1>
+                            <h1 id="setup-heading" ref={headingRef} tabIndex={-1}>
+                                Which {activeTownConfig.name} zone are you in?
+                            </h1>
                             <p className="setup-sub">
                                 Pick your recycling day to see your schedule.
                             </p>
@@ -89,7 +103,7 @@ function FirstRunSetup() {
                             </div>
 
                             <p className="setup-lookup">
-                                Not sure?{' '}
+                                <span>Not sure?</span>{' '}
                                 <Link to="/find-zone">
                                     Look up your address <span aria-hidden="true">→</span>
                                 </Link>

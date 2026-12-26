@@ -110,18 +110,36 @@ test('reminders page follows the chosen zone', async ({ page }) => {
     }
 });
 
-test('find-zone loads map, 5-zone color key, and returns to /reminders when returnTo=/reminders', async ({ page }) => {
+test('find-zone loads map, permanent labels, 5-zone color key preview, and returns to /reminders', async ({ page }) => {
     await page.goto('/reminders');
     await tapOrClick(page.locator('.rem-find-link'));
     await expect(page).toHaveURL(/\/find-zone\?returnTo=(?:\/|%2F)reminders$/);
     await expect(page.locator('.zone-map .leaflet-container')).toBeVisible();
+    await expect(page.locator('.zone-map-label')).toHaveCount(5);
     await expect(page.locator('.zone-key-item')).toHaveCount(5);
 
-    // Selecting a zone from the color key saves it and prioritizes Back to reminders ->
-    await tapOrClick(page.getByRole('button', { name: 'SO Fri (East)' }));
+    // Tapping a color key item previews the zone without overwriting cookies until saved.
+    await tapOrClick(page.getByRole('button', { name: 'Fri · East Side' }));
+    await expect(page.locator('.fz-preview-bar')).toContainText('South Orange · East Side');
+    await expect(page.locator('.fz-result')).toHaveCount(0);
+
+    // Confirming save stores the zone and prioritizes Back to reminders ->
+    await tapOrClick(page.getByRole('button', { name: 'Save as my zone' }));
     const backLink = page.getByRole('link', { name: /Back to reminders/ });
     await expect(backLink).toBeVisible();
     await tapOrClick(backLink);
     await expect(page).toHaveURL(/\/reminders$/);
     await expect(page.locator('.zone-picker input[value="Friday"]')).toBeChecked();
+});
+
+test('reminders disables downloads when time input is cleared', async ({ page, context, baseURL }) => {
+    await context.addCookies([
+        { name: 'recycling_town', value: 'maplewood', url: baseURL },
+        { name: 'recycling_zone', value: 'Monday', url: baseURL },
+    ]);
+    await page.goto('/reminders');
+    await expect(page.getByRole('button', { name: /Google Calendar/ })).toBeEnabled();
+    await page.fill('#reminder-time', '');
+    await expect(page.getByRole('button', { name: /Google Calendar/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Apple Calendar/ })).toBeDisabled();
 });

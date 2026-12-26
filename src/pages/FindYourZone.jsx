@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ZoneMap from '../components/ZoneMap';
+import { ZONE_POLYGONS } from '../utils/zonePolygons';
 import { determineLocation } from '../utils/zoneCoordinates';
 import { useTownZone } from '../utils/useZone';
 import { capture } from '../utils/analytics';
@@ -23,30 +24,49 @@ function useDebounce(value, delay) {
 
 const SOMA_VIEWBOX = '-74.33,40.78,-74.20,40.68';
 
-const ZONE_KEY = [
-    { zone: 'Monday', town: 'maplewood', color: '#7f9f78', label: 'MW Mon (1&2)' },
-    { zone: 'Tuesday', town: 'maplewood', color: '#6f93ad', label: 'MW Tue (3&4)' },
-    { zone: 'Wednesday', town: 'maplewood', color: '#c99b62', label: 'MW Wed (5&6)' },
-    { zone: 'Thursday', town: 'south-orange', color: '#7fa39c', label: 'SO Thu (West)' },
-    { zone: 'Friday', town: 'south-orange', color: '#9a8eb0', label: 'SO Fri (East)' },
-];
+const ZONE_KEY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const ZONE_KEY = ZONE_KEY_ORDER.map((day) => {
+    const poly = ZONE_POLYGONS.find((p) => p.zone === day);
+    const townCfg = TOWNS[poly.town];
+    const meta = townCfg.zoneMeta[day];
+    return {
+        zone: day,
+        town: poly.town,
+        color: poly.color,
+        label: `${meta.shortDay} · ${meta.name}`,
+        fullLabel: `${townCfg.name} · ${meta.name} (${meta.sub})`,
+    };
+});
 
 function FindYourZone() {
-    const { setTownAndZone } = useTownZone();
+    const { town: savedTown, zone: savedZone, hasSavedLocation, setTownAndZone } = useTownZone();
     const [searchParams] = useSearchParams();
     const returnTo = searchParams.get('returnTo');
     const [address, setAddress] = useState('');
     const [suggestions, setSuggestions] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [searching, setSearching] = useState(false);
-    const [result, setResult] = useState(null); // { town, zone }
+    const locationKey = `${savedTown}:${savedZone}`;
+    const [resultState, setResultState] = useState(null); // { town, zone }
+    const [previewState, setPreviewState] = useState(null); // { key, item }
     const [markerPosition, setMarkerPosition] = useState(null);
     const [error, setError] = useState(null);
 
+    // Derived so external PlaceSwitcher changes automatically clear stale result/preview
+    const result = resultState && resultState.town === savedTown && resultState.zone === savedZone
+        ? resultState
+        : null;
+    const previewKey = previewState && previewState.key === locationKey ? previewState.item : null;
+
     const debouncedAddress = useDebounce(address, 300);
     const wrapperRef = useRef(null);
+    const skipNextSuggestRef = useRef(false);
 
     useEffect(() => {
+        if (skipNextSuggestRef.current) {
+            skipNextSuggestRef.current = false;
+            return;
+        }
         const fetchSuggestions = async () => {
             if (!debouncedAddress || debouncedAddress.length < 3) {
                 setSuggestions([]);
@@ -102,6 +122,7 @@ function FindYourZone() {
     };
 
     const selectSuggestion = (item) => {
+        skipNextSuggestRef.current = true;
         setAddress(formatAddress(item));
         setShowSuggestions(false);
         setSuggestions([]);
@@ -115,12 +136,13 @@ function FindYourZone() {
     const processSearchResult = (lat, lon) => {
         setSearching(true);
         setError(null);
-        setResult(null);
+        setResultState(null);
+        setPreviewState(null);
         setMarkerPosition([lat, lon]);
 
         const found = determineLocation(lat, lon);
         if (found) {
-            setResult(found);
+            setResultState(found);
             setTownAndZone(found.town, found.zone);
             capture('zone found', {
                 how: 'address',
@@ -132,7 +154,7 @@ function FindYourZone() {
         } else {
             capture('zone not found', { reason: 'outside zones' });
             setError(
-                "Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Tap your area on the map or pick a zone from the key below."
+                "Address found, but it looks like it's outside our known Maplewood & South Orange recycling zones. Tap your area on the map or preview a zone below."
             );
         }
         setSearching(false);
@@ -142,10 +164,12 @@ function FindYourZone() {
         e.preventDefault();
         if (!address.trim()) return;
 
+        skipNextSuggestRef.current = true;
         setSearching(true);
         setShowSuggestions(false);
         setError(null);
-        setResult(null);
+        setResultState(null);
+        setPreviewState(null);
         setMarkerPosition(null);
 
         try {
@@ -170,9 +194,10 @@ function FindYourZone() {
         }
     };
 
-    const handleDirectZoneSelect = (zone, town, how) => {
+    const handleSaveZone = (zone, town, how) => {
         setError(null);
-        setResult({ town, zone });
+        setPreviewState(null);
+        setResultState({ town, zone });
         setTownAndZone(town, zone);
         capture('zone found', {
             how,
@@ -186,6 +211,7 @@ function FindYourZone() {
     const resultTown = result ? TOWNS[result.town] : null;
     const resultZoneName = resultTown ? resultTown.zoneMeta[result.zone].name : null;
     const isFromReminders = returnTo === '/reminders';
+    const activeMapZone = result?.zone ?? (hasSavedLocation ? savedZone : null);
 
     return (
         <>
@@ -231,6 +257,50 @@ function FindYourZone() {
                     </button>
                 </form>
 
+                {error && (
+                    <div className="notice warn" role="alert">
+                        <p>{error}</p>
+                    </div>
+                )}
+
+                <ZoneMap
+                    currentZone={activeMapZone}
+                    previewZone={previewKey?.zone ?? null}
+                    onZoneSelect={(zone, town) => handleSaveZone(zone, town, 'map')}
+                    markerPosition={markerPosition}
+                />
+
+                <div className="zone-key" role="group" aria-label="Zone map key — tap to preview a zone">
+                    {ZONE_KEY.map((item) => {
+                        const isHighlighted = (previewKey?.zone ?? activeMapZone) === item.zone;
+                        return (
+                            <button
+                                key={item.zone}
+                                type="button"
+                                className={`zone-key-item${isHighlighted ? ' active' : ''}`}
+                                aria-pressed={isHighlighted}
+                                onClick={() => setPreviewState({ key: locationKey, item })}
+                            >
+                                <span className="zone-swatch" style={{ backgroundColor: item.color }} aria-hidden="true" />
+                                <span>{item.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {previewKey && (
+                    <div className="fz-preview-bar" role="status">
+                        <span>{previewKey.fullLabel}</span>
+                        <button
+                            type="button"
+                            className="btn-primary fz-save-btn"
+                            onClick={() => handleSaveZone(previewKey.zone, previewKey.town, 'legend')}
+                        >
+                            Save as my zone
+                        </button>
+                    </div>
+                )}
+
                 {result && resultTown && (
                     <div className="notice success fz-result" role="status">
                         <p className="notice-title">
@@ -264,36 +334,6 @@ function FindYourZone() {
                         </div>
                     </div>
                 )}
-
-                {error && (
-                    <div className="notice warn" role="alert">
-                        <p>{error}</p>
-                    </div>
-                )}
-
-                <ZoneMap
-                    currentZone={result?.zone ?? null}
-                    onZoneSelect={(zone, town) => handleDirectZoneSelect(zone, town, 'map')}
-                    markerPosition={markerPosition}
-                />
-
-                <div className="zone-key" role="group" aria-label="Recycling zone color key">
-                    {ZONE_KEY.map(({ zone, town, color, label }) => {
-                        const isActive = result?.zone === zone;
-                        return (
-                            <button
-                                key={zone}
-                                type="button"
-                                className={`zone-key-item${isActive ? ' active' : ''}`}
-                                aria-pressed={isActive}
-                                onClick={() => handleDirectZoneSelect(zone, town, 'legend')}
-                            >
-                                <span className="zone-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
-                                <span>{label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
 
                 <p className="aside">
                     Map boundaries are approximate. If you&rsquo;re near a border, double-check with the

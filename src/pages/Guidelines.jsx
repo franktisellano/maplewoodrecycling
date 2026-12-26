@@ -6,14 +6,12 @@ import { useTownZone } from '../utils/useZone';
 import { TOWNS, TOWN_ORDER } from '../utils/towns';
 
 function Guidelines() {
-    const { town, hasSavedLocation } = useTownZone();
+    const { town, zone, hasSavedLocation } = useTownZone();
     const { hash } = useLocation();
-    // Local preview state so peeking at the other town's guidelines never overwrites saved schedule cookies.
-    const [viewTown, setViewTown] = useState(town);
-
-    useEffect(() => {
-        setViewTown(town);
-    }, [town]);
+    const locationKey = `${town}:${zone}`;
+    // Local preview override keyed to current location so external PlaceSwitcher changes auto-sync.
+    const [townOverride, setTownOverride] = useState(null);
+    const viewTown = townOverride?.key === locationKey ? townOverride.town : town;
 
     // Support direct #fibers / #commingled / #keep-out jump links from Home.
     useEffect(() => {
@@ -36,7 +34,7 @@ function Guidelines() {
                         type="button"
                         className={`inline-town-tab${viewTown === id ? ' active' : ''}`}
                         aria-pressed={viewTown === id}
-                        onClick={() => setViewTown(id)}
+                        onClick={() => setTownOverride({ key: locationKey, town: id })}
                     >
                         {TOWNS[id].name}
                     </button>
@@ -56,6 +54,12 @@ function Guidelines() {
                     <p className="preview-note">
                         Previewing {TOWNS[viewTown].name} guidelines (your saved schedule stays in{' '}
                         {TOWNS[town].name}).
+                    </p>
+                )}
+                {!hasSavedLocation && (
+                    <p className="preview-note">
+                        Showing {TOWNS[viewTown].name} rules &mdash; cartons go in{' '}
+                        {viewTown === 'maplewood' ? 'Fiber week here (Commingled in South Orange)' : 'Commingled week here (Fiber in Maplewood)'}.
                     </p>
                 )}
                 <nav className="jump-bar" aria-label="Jump to section">

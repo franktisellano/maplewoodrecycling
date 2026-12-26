@@ -110,8 +110,10 @@ function Schedule() {
                                 )}
                                 <p className="next-when">{putOutText(next.pickupDate)}</p>
                                 <Link className="next-guide" to={`/guidelines${guideHash}`}>
-                                    What goes in {next.type === 'Fibers' ? 'fiber' : 'commingled'} week{' '}
-                                    <span aria-hidden="true">→</span>
+                                    <span className="label">
+                                        What goes in {next.type === 'Fibers' ? 'fiber' : 'commingled'} week
+                                    </span>{' '}
+                                    <span className="arrow" aria-hidden="true">→</span>
                                 </Link>
                             </div>
                             <Painting
@@ -165,7 +167,8 @@ function Schedule() {
                         <div className="schedule-cal-nudge">
                             <span>{SCHEDULE_YEAR} calendar reminders</span>
                             <Link to="/reminders">
-                                Add to calendar <span aria-hidden="true">→</span>
+                                <span className="label">Add to calendar</span>{' '}
+                                <span className="arrow" aria-hidden="true">→</span>
                             </Link>
                         </div>
                     </section>

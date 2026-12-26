@@ -1,84 +1,110 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Polygon, Tooltip, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {
-    MONDAY_COORDS,
-    TUESDAY_COORDS,
-    WEDNESDAY_COORDS,
-    THURSDAY_COORDS,
-    FRIDAY_COORDS,
-    SOMA_MAP_CENTER,
-} from '../utils/zoneCoordinates';
+import { SOMA_MAP_CENTER } from '../utils/zoneCoordinates';
+import { ZONE_POLYGONS } from '../utils/zonePolygons';
 
 // Fix for default marker icons in React-Leaflet/Vite
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-let DefaultIcon = L.icon({
+const DefaultIcon = L.icon({
     iconUrl: icon,
     shadowUrl: iconShadow,
     iconSize: [25, 41],
-    iconAnchor: [12, 41]
+    iconAnchor: [12, 41],
 });
 
 L.Marker.prototype.options.icon = DefaultIcon;
 
-function MapController({ markerPosition }) {
+const ALL_ZONE_BOUNDS = L.latLngBounds(ZONE_POLYGONS.flatMap((p) => p.coords));
+
+function MapController({ markerPosition, previewZone }) {
     const map = useMap();
+
+    // Fit map cleanly to the 5 SOMA zones on initial load so zones fill the viewport.
+    useEffect(() => {
+        map.fitBounds(ALL_ZONE_BOUNDS, { padding: [22, 22], maxZoom: 13 });
+    }, [map]);
+
     useEffect(() => {
         if (markerPosition) {
             map.flyTo(markerPosition, 15);
         }
     }, [markerPosition, map]);
+
+    useEffect(() => {
+        if (!previewZone) return;
+        const match = ZONE_POLYGONS.find((p) => p.zone === previewZone);
+        if (match) {
+            map.fitBounds(L.latLngBounds(match.coords), { padding: [36, 36], maxZoom: 14 });
+        }
+    }, [previewZone, map]);
+
     return null;
 }
 
-const POLYGONS = [
-    { zone: 'Wednesday', town: 'maplewood', label: 'Maplewood · Zone 5 & 6 (Wednesday)', color: '#c99b62', coords: WEDNESDAY_COORDS },
-    { zone: 'Tuesday', town: 'maplewood', label: 'Maplewood · Zone 3 & 4 (Tuesday)', color: '#6f93ad', coords: TUESDAY_COORDS },
-    { zone: 'Monday', town: 'maplewood', label: 'Maplewood · Zone 1 & 2 (Monday)', color: '#7f9f78', coords: MONDAY_COORDS },
-    { zone: 'Thursday', town: 'south-orange', label: 'South Orange · West Side (Thursday)', color: '#7fa39c', coords: THURSDAY_COORDS },
-    { zone: 'Friday', town: 'south-orange', label: 'South Orange · East Side (Friday)', color: '#9a8eb0', coords: FRIDAY_COORDS },
-];
+function ZoneMap({ onZoneSelect, currentZone, previewZone, markerPosition }) {
+    const [tileFailed, setTileFailed] = useState(false);
 
-function ZoneMap({ onZoneSelect, currentZone, markerPosition }) {
     const zoneStyle = (color, isSelected) => ({
         fillColor: color,
-        weight: isSelected ? 3 : 1,
+        weight: isSelected ? 3 : 1.5,
         opacity: 1,
         color: isSelected ? '#2f3a33' : '#f8f3e8',
         dashArray: isSelected ? '' : '3',
-        fillOpacity: isSelected ? 0.72 : 0.42
+        fillOpacity: isSelected ? 0.68 : 0.44,
     });
 
     return (
-        <div className="zone-map">
-            <MapContainer center={SOMA_MAP_CENTER} zoom={12} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-                <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                {POLYGONS.map(({ zone, town, label, color, coords }) => (
-                    <Polygon
-                        key={zone}
-                        positions={coords}
-                        pathOptions={zoneStyle(color, currentZone === zone)}
+        <div className="zone-map-wrap">
+            <div className="zone-map">
+                <MapContainer
+                    center={SOMA_MAP_CENTER}
+                    zoom={13}
+                    scrollWheelZoom={false}
+                    style={{ height: '100%', width: '100%' }}
+                >
+                    <TileLayer
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         eventHandlers={{
-                            click: () => onZoneSelect && onZoneSelect(zone, town),
-                            mouseover: (e) => { e.target.setStyle({ fillOpacity: 0.72 }); },
-                            mouseout: (e) => { e.target.setStyle({ fillOpacity: currentZone === zone ? 0.72 : 0.42 }); }
+                            tileload: () => setTileFailed(false),
+                            tileerror: () => setTileFailed(true),
                         }}
-                    >
-                        <Tooltip sticky>{label}</Tooltip>
-                    </Polygon>
-                ))}
+                    />
 
-                {markerPosition && <Marker position={markerPosition} />}
+                    {ZONE_POLYGONS.map(({ zone, town, shortLabel, color, coords }) => {
+                        const isSelected = (previewZone || currentZone) === zone;
+                        return (
+                            <Polygon
+                                key={zone}
+                                positions={coords}
+                                pathOptions={zoneStyle(color, isSelected)}
+                                eventHandlers={{
+                                    click: () => onZoneSelect && onZoneSelect(zone, town),
+                                    mouseover: (e) => { e.target.setStyle({ fillOpacity: 0.68 }); },
+                                    mouseout: (e) => { e.target.setStyle({ fillOpacity: isSelected ? 0.68 : 0.44 }); },
+                                }}
+                            >
+                                <Tooltip permanent direction="center" className="zone-map-label">
+                                    {shortLabel}
+                                </Tooltip>
+                            </Polygon>
+                        );
+                    })}
 
-                <MapController markerPosition={markerPosition} />
-            </MapContainer>
+                    {markerPosition && <Marker position={markerPosition} />}
+
+                    <MapController markerPosition={markerPosition} previewZone={previewZone} />
+                </MapContainer>
+            </div>
+            {tileFailed && (
+                <p className="map-tile-fallback" role="status">
+                    Street map tiles didn&rsquo;t load &mdash; you can still search your address above or select a zone below.
+                </p>
+            )}
         </div>
     );
 }

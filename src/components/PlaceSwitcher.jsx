@@ -16,18 +16,35 @@ function PlaceSwitcher({ variant = 'pill' }) {
     const [openedPath, setOpenedPath] = useState(null);
     const open = openedPath === pathname;
     const triggerRef = useRef(null);
+    const dialogRef = useRef(null);
     const closeBtnRef = useRef(null);
 
     const townConfig = TOWNS[town] || TOWNS.maplewood;
     const zoneMeta = townConfig.zoneMeta[zone] || townConfig.zoneMeta[townConfig.defaultZone];
 
-    // Escape to close, lock background scroll, and restore focus to trigger
+    // Escape to close, Tab focus trap, lock background scroll, and restore focus to trigger
     useEffect(() => {
         if (!open) return;
         const onKeyDown = (e) => {
             if (e.key === 'Escape') {
                 setOpenedPath(null);
                 triggerRef.current?.focus();
+                return;
+            }
+            if (e.key === 'Tab' && dialogRef.current) {
+                const focusables = dialogRef.current.querySelectorAll(
+                    'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+                );
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         };
         const prevOverflow = document.body.style.overflow;
@@ -110,6 +127,7 @@ function PlaceSwitcher({ variant = 'pill' }) {
                     onClick={(e) => e.target === e.currentTarget && handleClose()}
                 >
                     <div
+                        ref={dialogRef}
                         className="switcher-dialog"
                         role="dialog"
                         aria-modal="true"

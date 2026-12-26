@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
     SCHEDULE_YEAR,
@@ -16,19 +16,22 @@ import PageHead from '../components/PageHead';
 
 function Reminders() {
     const { town, zone, hasSavedLocation, townSource, setZone } = useTownZone();
-    // Active town tab in the form (can be switched without writing a cookie until a zone is picked).
-    const [selectedTown, setSelectedTown] = useState(town);
+    const locationKey = `${town}:${zone}`;
+    // Active town tab override (can be switched without writing a cookie; auto-syncs on PlaceSwitcher change).
+    const [townOverride, setTownOverride] = useState(null);
+    const selectedTown = townOverride?.key === locationKey ? townOverride.town : town;
     const [reminderTiming, setReminderTiming] = useState('night');
     const [time, setTime] = useState('20:00');
     const [showNextSteps, setShowNextSteps] = useState(false); // 'google', 'apple', or false
     const [showPreviewModal, setShowPreviewModal] = useState(false);
-
-    useEffect(() => {
-        setSelectedTown(town);
-    }, [town]);
+    const previewTriggerRef = useRef(null);
+    const modalRef = useRef(null);
+    const modalCloseBtnRef = useRef(null);
 
     const townConfig = TOWNS[selectedTown] || TOWNS.maplewood;
     const isZoneSelected = hasSavedLocation && townConfig.zones.includes(zone);
+    const isValidTime = /^\d{2}:\d{2}$/.test(time);
+    const canExport = isZoneSelected && isValidTime;
     const activeZone = isZoneSelected ? zone : null;
     const zoneMeta = activeZone ? townConfig.zoneMeta[activeZone] : null;
 
@@ -70,7 +73,7 @@ function Reminders() {
     };
 
     const downloadGoogleCSV = () => {
-        if (!activeZone || !zoneMeta) return;
+        if (!canExport || !activeZone || !zoneMeta) return;
         const weeks = calculateScheduleWithReminders();
         let csvContent = 'Subject,Start Date,Start Time,End Time,Private\n';
 
@@ -112,7 +115,7 @@ function Reminders() {
     };
 
     const downloadAppleICS = () => {
-        if (!activeZone || !zoneMeta) return;
+        if (!canExport || !activeZone || !zoneMeta) return;
         const weeks = calculateScheduleWithReminders();
         const events = [];
 
@@ -174,9 +177,12 @@ function Reminders() {
     };
 
     const toggleModal = () => {
-        if (!activeZone && !showPreviewModal) return;
+        if (!canExport && !showPreviewModal) return;
         const nextOpen = !showPreviewModal;
         setShowPreviewModal(nextOpen);
+        if (!nextOpen) {
+            previewTriggerRef.current?.focus();
+        }
         if (nextOpen) {
             capture('reminders previewed', {
                 town: selectedTown,
@@ -189,15 +195,35 @@ function Reminders() {
         }
     };
 
-    // Close preview modal on Escape and lock background scroll while it is open.
+    // Close preview modal on Escape, trap Tab focus, restore focus on close, and lock scroll.
     useEffect(() => {
         if (!showPreviewModal) return;
         const onKeyDown = (e) => {
-            if (e.key === 'Escape') setShowPreviewModal(false);
+            if (e.key === 'Escape') {
+                setShowPreviewModal(false);
+                previewTriggerRef.current?.focus();
+                return;
+            }
+            if (e.key === 'Tab' && modalRef.current) {
+                const focusables = modalRef.current.querySelectorAll(
+                    'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+                );
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         };
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', onKeyDown);
+        modalCloseBtnRef.current?.focus();
         return () => {
             document.body.style.overflow = prevOverflow;
             window.removeEventListener('keydown', onKeyDown);
@@ -210,10 +236,10 @@ function Reminders() {
 
         return (
             <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && toggleModal()}>
-                <div className="modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+                <div ref={modalRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
                     <div className="modal-header">
                         <h2 className="modal-title" id="preview-title">Your {SCHEDULE_YEAR} reminders</h2>
-                        <button type="button" className="close-btn" onClick={toggleModal} aria-label="Close">
+                        <button ref={modalCloseBtnRef} type="button" className="close-btn" onClick={toggleModal} aria-label="Close">
                             &times;
                         </button>
                     </div>
@@ -284,7 +310,7 @@ function Reminders() {
                                                 type="button"
                                                 className={`inline-town-tab${selectedTown === id ? ' active' : ''}`}
                                                 aria-pressed={selectedTown === id}
-                                                onClick={() => setSelectedTown(id)}
+                                                onClick={() => setTownOverride({ key: locationKey, town: id })}
                                             >
                                                 {TOWNS[id].name}
                                             </button>
@@ -371,7 +397,7 @@ function Reminders() {
                                 type="button"
                                 className="btn-primary"
                                 onClick={downloadGoogleCSV}
-                                disabled={!isZoneSelected}
+                                disabled={!canExport}
                             >
                                 <span className="btn-sub">Download for</span> Google Calendar
                             </button>
@@ -379,7 +405,7 @@ function Reminders() {
                                 type="button"
                                 className="btn-primary"
                                 onClick={downloadAppleICS}
-                                disabled={!isZoneSelected}
+                                disabled={!canExport}
                             >
                                 <span className="btn-sub">Download for</span> Apple Calendar
                             </button>
@@ -391,10 +417,11 @@ function Reminders() {
                         </p>
 
                         <button
+                            ref={previewTriggerRef}
                             type="button"
                             className="link-button rem-preview-btn"
                             onClick={toggleModal}
-                            disabled={!isZoneSelected}
+                            disabled={!canExport}
                         >
                             Preview all {previewCount} reminders first
                         </button>
